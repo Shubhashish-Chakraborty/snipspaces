@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 
 export type Theme = 'dark' | 'light';
-const STORAGE_KEY = 'gistory.theme';
+const STORAGE_KEY = 'snipspaces.theme';
 
 function storedTheme(): Theme | null {
   try {

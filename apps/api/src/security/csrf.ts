@@ -1,4 +1,4 @@
-import { CSRF_HEADER, CSRF_HEADER_VALUE } from '@gistory/shared/api-types';
+import { CSRF_HEADER, CSRF_HEADER_VALUE } from '@snipspaces/shared/api-types';
 import type { MiddlewareHandler } from 'hono';
 import { jsonError } from '../http.ts';
 

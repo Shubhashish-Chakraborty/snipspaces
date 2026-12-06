@@ -1,6 +1,6 @@
 # Keybindings
 
-Browsers reserve some shortcuts (Ctrl/Cmd+W, T, N, Tab; Firefox also Ctrl+Shift+P), so Gistory uses Alt for
+Browsers reserve some shortcuts (Ctrl/Cmd+W, T, N, Tab; Firefox also Ctrl+Shift+P), so SnipSpaces uses Alt for
 tab and gist commands. Alt shortcuts match the physical key (`event.code`), because Alt+letter types special
 characters on macOS.
 

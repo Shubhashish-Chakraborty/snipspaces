@@ -1,4 +1,4 @@
-import type { SessionUser } from '@gistory/shared/api-types';
+import type { SessionUser } from '@snipspaces/shared/api-types';
 import { DropdownMenu } from 'radix-ui';
 import { useRef, type KeyboardEvent } from 'react';
 import { useSessionStore } from '@/stores/session';

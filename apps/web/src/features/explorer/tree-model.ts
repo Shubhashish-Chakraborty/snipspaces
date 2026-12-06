@@ -2,7 +2,7 @@
  * Pure tree model for the explorer: virtual folders (from the description convention), then
  * gists, then files. `flattenTree` produces the visible rows for the virtualized ARIA tree.
  */
-import { displayTitle } from '@gistory/shared/description';
+import { displayTitle } from '@snipspaces/shared/description';
 import type { DraftRecord, GistRecord } from '@/lib/db/schema';
 
 export interface FolderNode {

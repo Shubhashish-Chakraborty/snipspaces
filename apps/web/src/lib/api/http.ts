@@ -7,7 +7,7 @@ import {
   CSRF_HEADER,
   CSRF_HEADER_VALUE,
   type ApiErrorCode,
-} from '@gistory/shared/api-types';
+} from '@snipspaces/shared/api-types';
 import type { z } from 'zod';
 
 export class ApiError extends Error {
@@ -70,7 +70,7 @@ export async function apiFetch(path: string, options: RequestOptions = {}): Prom
     });
   } catch (error) {
     if (error instanceof DOMException && error.name === 'AbortError') throw error;
-    throw new NetworkError('Could not reach the Gistory server. Check your connection.');
+    throw new NetworkError('Could not reach the SnipSpaces server. Check your connection.');
   }
 }
 

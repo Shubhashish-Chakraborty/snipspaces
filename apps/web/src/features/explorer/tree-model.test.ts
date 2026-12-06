@@ -1,4 +1,4 @@
-import { parseDescription } from '@gistory/shared/description';
+import { parseDescription } from '@snipspaces/shared/description';
 import { describe, expect, it } from 'vitest';
 import type { DraftRecord, GistRecord } from '@/lib/db/schema';
 import { buildTree, flattenTree, fuzzyMatch, rowLabel, type TreeNode } from './tree-model';

@@ -9,11 +9,11 @@
  * - writes: save (conditional GET first, conflict detection, PATCH only changed files), create,
  *   delete, rename, add/delete file, description, star.
  */
-import { parseDescription } from '@gistory/shared/description';
-import type { GistDetail, GistSummary } from '@gistory/shared/github-schemas';
-import { blobShaFromRawUrl } from '@gistory/shared/raw-url';
+import { parseDescription } from '@snipspaces/shared/description';
+import type { GistDetail, GistSummary } from '@snipspaces/shared/github-schemas';
+import { blobShaFromRawUrl } from '@snipspaces/shared/raw-url';
 import { AuthRequiredError, describeError, NetworkError } from '@/lib/api/http';
-import type { DraftRecord, FileMeta, FileRecord, GistoryDB, GistRecord } from '@/lib/db/schema';
+import type { DraftRecord, FileMeta, FileRecord, SnipSpacesDB, GistRecord } from '@/lib/db/schema';
 import {
   ConflictError,
   EmptyFileError,
@@ -113,7 +113,7 @@ export interface OpenResult {
 }
 
 export class SyncEngine {
-  readonly db: GistoryDB;
+  readonly db: SnipSpacesDB;
   readonly client: GitHubClient;
   readonly #now: () => number;
   #listeners = new Set<Listener>();
@@ -127,7 +127,7 @@ export class SyncEngine {
   /** Gist ids that were replaced (local gist created, deleted gist kept as a local draft). */
   #replacedIds = new Map<string, string>();
 
-  constructor(db: GistoryDB, client: GitHubClient, options: { now?: () => number } = {}) {
+  constructor(db: SnipSpacesDB, client: GitHubClient, options: { now?: () => number } = {}) {
     this.db = db;
     this.client = client;
     this.#now = options.now ?? Date.now;

@@ -14,7 +14,7 @@ export function LoginScreen({ error, notice }: LoginScreenProps) {
       <div aria-hidden="true" />
       <main className="flex w-full max-w-sm flex-col items-center text-center">
         {/* Logo slot: a future logo goes here, above the text wordmark. */}
-        <h1 className="mb-2 text-4xl font-light tracking-tight">Gistory</h1>
+        <h1 className="mb-2 text-4xl font-light tracking-tight">SnipSpaces</h1>
         <p className="mb-8 text-muted">A real workspace for your GitHub Gists.</p>
 
         {error && (
@@ -43,7 +43,7 @@ export function LoginScreen({ error, notice }: LoginScreenProps) {
           repositories.
         </p>
         <p className="mt-2 text-xs text-muted">
-          Your gists stay on GitHub. Gistory stores nothing on a server.
+          Your gists stay on GitHub. SnipSpaces stores nothing on a server.
         </p>
       </main>
       <div className="text-center">

@@ -1,7 +1,7 @@
 /**
  * In-process fake GitHub for development and tests (MOCK_GITHUB=true; refused in production).
  *
- * Emulates the three hosts Gistory talks to:
+ * Emulates the three hosts SnipSpaces talks to:
  *   api.github.com              REST: user, rate_limit, gists CRUD, commits, revisions, star, forks, revoke
  *   github.com/login/oauth      authorize page (browser-facing) and token endpoint with PKCE + refresh
  *   gist.githubusercontent.com  raw content addressed by blob sha
@@ -755,11 +755,11 @@ export async function createMockGitHub(options: MockGitHubOptions): Promise<Mock
       `${callbackUrl}?${new URLSearchParams({ ...params, state: q('state') }).toString()}`;
     return c.html(`<!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><title>Mock GitHub: authorize Gistory</title></head>
+<head><meta charset="utf-8"><title>Mock GitHub: authorize SnipSpaces</title></head>
 <body>
 <main>
 <h1>Mock GitHub</h1>
-<p>Authorize <strong>Gistory</strong> to access gists for <strong>${MOCK_LOGIN}</strong>?</p>
+<p>Authorize <strong>SnipSpaces</strong> to access gists for <strong>${MOCK_LOGIN}</strong>?</p>
 <p>Requested scope: <code>${escapeHtml(q('scope'))}</code></p>
 <p><a id="authorize" href="${escapeHtml(back({ code }))}">Authorize</a></p>
 <p><a id="cancel" href="${escapeHtml(back({ error: 'access_denied', error_description: 'The user has denied your application access.' }))}">Cancel</a></p>

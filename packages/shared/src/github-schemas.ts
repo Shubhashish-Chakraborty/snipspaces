@@ -1,5 +1,5 @@
 /**
- * zod schemas for the GitHub REST payloads Gistory consumes.
+ * zod schemas for the GitHub REST payloads SnipSpaces consumes.
  * Shapes verified against live docs and real responses (docs/API_NOTES.md).
  * Objects strip unknown keys, so fields removed in API version 2026-03-10
  * (`history`, `forks`, `rate`) are simply never read.

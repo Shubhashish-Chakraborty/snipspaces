@@ -1,4 +1,4 @@
-export const NOT_AFFILIATED = 'Gistory is not affiliated with GitHub or Microsoft.';
+export const NOT_AFFILIATED = 'SnipSpaces is not affiliated with GitHub or Microsoft.';
 
 export function Footer() {
   return (

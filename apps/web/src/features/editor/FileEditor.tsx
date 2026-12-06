@@ -186,7 +186,7 @@ export function FileEditor({
   } else if (load.result.notice === 'binary') {
     body = (
       <Notice icon="file-binary">
-        <p>Binary file. Gistory edits text files only.</p>
+        <p>Binary file. SnipSpaces edits text files only.</p>
         {gist.htmlUrl && (
           <a href={gist.htmlUrl} target="_blank" rel="noopener noreferrer">
             Open on GitHub

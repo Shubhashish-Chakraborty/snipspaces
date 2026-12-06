@@ -21,7 +21,7 @@ interface ListedGist {
   files: Record<string, { filename: string; type: string; size: number }>;
 }
 
-const WRITE = { 'x-gistory-csrf': '1' };
+const WRITE = { 'x-snipspaces-csrf': '1' };
 
 async function control(request: APIRequestContext, baseURL: string, body: object) {
   const response = await request.post(`${baseURL}/api/mock-github/__control`, {

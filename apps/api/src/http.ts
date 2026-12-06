@@ -1,4 +1,4 @@
-import type { ApiErrorCode } from '@gistory/shared/api-types';
+import type { ApiErrorCode } from '@snipspaces/shared/api-types';
 import type { Context } from 'hono';
 import type { ContentfulStatusCode } from 'hono/utils/http-status';
 

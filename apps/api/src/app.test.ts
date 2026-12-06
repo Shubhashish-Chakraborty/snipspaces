@@ -1,5 +1,5 @@
-import { gistDetailSchema, gistListSchema } from '@gistory/shared/github-schemas';
-import { sessionResponseSchema } from '@gistory/shared/api-types';
+import { gistDetailSchema, gistListSchema } from '@snipspaces/shared/github-schemas';
+import { sessionResponseSchema } from '@snipspaces/shared/api-types';
 import { describe, expect, it } from 'vitest';
 import { MOCK_AVATAR_URL } from './mock/mock-github.ts';
 import { createHarness } from './testing/harness.ts';
@@ -74,7 +74,7 @@ describe('auth flow', () => {
     expect(location.searchParams.get('code_challenge_method')).toBe('S256');
     expect(location.searchParams.get('code_challenge')).toMatch(/^[A-Za-z0-9_-]{43}$/);
     expect(location.searchParams.get('state')).toMatch(/^[A-Za-z0-9_-]{43}$/);
-    const cookie = res.headers.getSetCookie().find((c) => c.startsWith('gistory_oauth='));
+    const cookie = res.headers.getSetCookie().find((c) => c.startsWith('snipspaces_oauth='));
     expect(cookie).toMatch(/HttpOnly/i);
     expect(cookie).toMatch(/SameSite=Lax/i);
     expect(cookie).toMatch(/Max-Age=600/);
@@ -85,8 +85,8 @@ describe('auth flow', () => {
   it('completes the full login and returns the user, never the token', async () => {
     const { client } = await createHarness();
     await client.login();
-    expect(client.cookies.has('gistory_session')).toBe(true);
-    expect(client.cookies.has('gistory_oauth')).toBe(false);
+    expect(client.cookies.has('snipspaces_session')).toBe(true);
+    expect(client.cookies.has('snipspaces_oauth')).toBe(false);
     const res = await client.request('/api/auth/session');
     const body = sessionResponseSchema.parse(await json(res));
     expect(body).toEqual({
@@ -100,7 +100,7 @@ describe('auth flow', () => {
     const text = JSON.stringify(body);
     expect(text).not.toContain('gho_');
     expect(text).not.toContain('ghr_');
-    expect(client.cookies.get('gistory_session')).not.toContain('gho_');
+    expect(client.cookies.get('snipspaces_session')).not.toContain('gho_');
   });
 
   it('session checks are conditional: the second GET /user is a free 304', async () => {
@@ -119,7 +119,7 @@ describe('auth flow', () => {
       '/api/auth/callback?code=abc&state=wrong-state-value-wrong-state-value-xx',
     );
     expect(res.headers.get('Location')).toBe('/?auth_error=state_mismatch');
-    expect(client.cookies.has('gistory_oauth')).toBe(false);
+    expect(client.cookies.has('snipspaces_oauth')).toBe(false);
   });
 
   it('rejects a callback without the oauth cookie', async () => {
@@ -153,7 +153,7 @@ describe('auth flow', () => {
     await client.login();
     const res = await client.request('/api/auth/logout', { method: 'POST' });
     expect(res.status).toBe(204);
-    expect(client.cookies.has('gistory_session')).toBe(false);
+    expect(client.cookies.has('snipspaces_session')).toBe(false);
   });
 
   it('logout requires CSRF protection', async () => {
@@ -161,23 +161,23 @@ describe('auth flow', () => {
     await client.login();
     const res = await client.request('/api/auth/logout', { method: 'POST', csrf: false });
     expect(res.status).toBe(403);
-    expect(client.cookies.has('gistory_session')).toBe(true);
+    expect(client.cookies.has('snipspaces_session')).toBe(true);
   });
 
   it('revoke revokes the token at GitHub and clears the cookie', async () => {
     const { client } = await createHarness();
     await client.login();
-    const stolenCookie = client.cookies.get('gistory_session') ?? '';
+    const stolenCookie = client.cookies.get('snipspaces_session') ?? '';
     const res = await client.request('/api/auth/revoke', { method: 'POST' });
     expect(await json(res)).toEqual({ revoked: true });
-    expect(client.cookies.has('gistory_session')).toBe(false);
+    expect(client.cookies.has('snipspaces_session')).toBe(false);
 
     // A copy of the old cookie no longer works: GitHub rejects the revoked token.
-    client.cookies.set('gistory_session', stolenCookie);
+    client.cookies.set('snipspaces_session', stolenCookie);
     const after = await client.request('/api/github/gists');
     expect(after.status).toBe(401);
     expect(await json(after)).toMatchObject({ error: 'auth_expired' });
-    expect(client.cookies.has('gistory_session')).toBe(false);
+    expect(client.cookies.has('snipspaces_session')).toBe(false);
   });
 });
 
@@ -186,11 +186,11 @@ describe('token refresh', () => {
     const { client, mock } = await createHarness();
     mock.control.tokenLifetimeSeconds = 120; // inside the 5-minute refresh margin
     await client.login();
-    const before = client.cookies.get('gistory_session');
+    const before = client.cookies.get('snipspaces_session');
     const res = await client.request('/api/github/user');
     expect(res.status).toBe(200);
-    expect(res.headers.getSetCookie().some((c) => c.startsWith('gistory_session='))).toBe(true);
-    expect(client.cookies.get('gistory_session')).not.toBe(before);
+    expect(res.headers.getSetCookie().some((c) => c.startsWith('snipspaces_session='))).toBe(true);
+    expect(client.cookies.get('snipspaces_session')).not.toBe(before);
   });
 
   it('serializes concurrent refreshes so the single-use refresh token is used once', async () => {
@@ -329,7 +329,7 @@ describe('GitHub proxy', () => {
     const wrongOrigin = await client.request('/api/github/gists', {
       method: 'POST',
       body,
-      headers: { ...headers, 'x-gistory-csrf': '1', Origin: 'https://evil.example' },
+      headers: { ...headers, 'x-snipspaces-csrf': '1', Origin: 'https://evil.example' },
     });
     expect(wrongOrigin.status).toBe(403);
     const ok = await client.request('/api/github/gists', { method: 'POST', body, headers });

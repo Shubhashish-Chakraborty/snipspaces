@@ -39,7 +39,7 @@ export const test = base.extend<Fixtures>({
     await use(async () => {
       const response = await request.post('/api/mock-github/__control', {
         data: { reset: true },
-        headers: { 'x-gistory-csrf': '1', Origin: baseURL ?? '' },
+        headers: { 'x-snipspaces-csrf': '1', Origin: baseURL ?? '' },
       });
       expect(response.ok()).toBe(true);
     });

@@ -27,7 +27,7 @@ function modelFor(modelKey: string, filename: string, value: string): monaco.edi
   let model = models.get(modelKey);
   if (!model || model.isDisposed()) {
     const uri = monaco.Uri.from({
-      scheme: 'gistory',
+      scheme: 'snipspaces',
       path: `/${encodeURIComponent(modelKey)}/${filename}`,
     });
     model = monaco.editor.createModel(value, languageFor(filename), uri);
@@ -151,7 +151,7 @@ export default function MonacoEditor(props: MonacoEditorProps) {
   }, [modelKey, settings.tabSize, settings.insertSpaces]);
 
   useEffect(() => {
-    monaco.editor.setTheme(theme === 'dark' ? 'gistory-dark' : 'gistory-light');
+    monaco.editor.setTheme(theme === 'dark' ? 'snipspaces-dark' : 'snipspaces-light');
   }, [theme]);
 
   return <div ref={container} className="h-full w-full" data-testid="monaco-editor" />;

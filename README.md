@@ -1,10 +1,10 @@
-# Gistory
+# SnipSpaces
 
 A real workspace for your GitHub Gists.
 
-Gistory is a browser-based, editor-style workspace for GitHub Gists: an explorer tree, tabs, a code editor,
+SnipSpaces is a browser-based, editor-style workspace for GitHub Gists: an explorer tree, tabs, a code editor,
 local full-text search and revision history, all cached in your browser so the GitHub API quota is barely
-touched. Your gists stay on GitHub; Gistory stores no gist data on any server.
+touched. Your gists stay on GitHub; SnipSpaces stores no gist data on any server.
 
 **Status:** Phase 0 (foundation) of v0.1. Sign-in, the GitHub proxy, the mock GitHub and the workspace shell
 work; editing arrives in Phase 1.
@@ -47,4 +47,4 @@ cookies and gist content.
 Icons: [Codicons](https://github.com/microsoft/vscode-codicons) by Microsoft, licensed
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
-Gistory is not affiliated with GitHub or Microsoft.
+SnipSpaces is not affiliated with GitHub or Microsoft.

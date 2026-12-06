@@ -33,7 +33,7 @@ self.MonacoEnvironment = {
 };
 
 // Editor themes that match the shell's Dark+ / Light+ tokens.
-monaco.editor.defineTheme('gistory-dark', {
+monaco.editor.defineTheme('snipspaces-dark', {
   base: 'vs-dark',
   inherit: true,
   rules: [],
@@ -49,7 +49,7 @@ monaco.editor.defineTheme('gistory-dark', {
   },
 });
 
-monaco.editor.defineTheme('gistory-light', {
+monaco.editor.defineTheme('snipspaces-light', {
   base: 'vs',
   inherit: true,
   rules: [],

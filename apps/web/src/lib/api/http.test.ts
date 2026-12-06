@@ -31,9 +31,9 @@ describe('apiRequest', () => {
   it('sends the CSRF header on writes but not on reads', async () => {
     const fn = mockFetch(new Response(null, { status: 204 }));
     await apiRequest('/api/auth/logout', { method: 'POST' });
-    expect(new Headers(fn.mock.calls[0]?.[1]?.headers).get('x-gistory-csrf')).toBe('1');
+    expect(new Headers(fn.mock.calls[0]?.[1]?.headers).get('x-snipspaces-csrf')).toBe('1');
     await apiRequest('/api/auth/session');
-    expect(new Headers(fn.mock.calls[1]?.[1]?.headers).get('x-gistory-csrf')).toBeNull();
+    expect(new Headers(fn.mock.calls[1]?.[1]?.headers).get('x-snipspaces-csrf')).toBeNull();
     expect(fn.mock.calls[1]?.[1]?.credentials).toBe('same-origin');
   });
 

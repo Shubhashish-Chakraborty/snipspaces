@@ -1,5 +1,5 @@
 {
-  "name": "gistory",
+  "name": "snipspaces",
   "version": "0.1.0",
   "private": true,
   "description": "A real workspace for your GitHub Gists.",
@@ -10,7 +10,7 @@
     "node": ">=24"
   },
   "scripts": {
-    "dev": "concurrently -k -n api,web -c blue,magenta \"pnpm --filter @gistory/api dev\" \"pnpm --filter @gistory/web dev\"",
+    "dev": "concurrently -k -n api,web -c blue,magenta \"pnpm --filter @snipspaces/api dev\" \"pnpm --filter @snipspaces/web dev\"",
     "dev:mock": "MOCK_GITHUB=true pnpm dev",
     "typecheck": "pnpm -r --parallel typecheck && tsc -p tsconfig.json",
     "lint": "eslint . --max-warnings 0 && prettier --check .",
@@ -19,7 +19,7 @@
     "test:watch": "vitest",
     "e2e": "pnpm -r build && playwright test",
     "build": "pnpm -r build",
-    "start": "pnpm --filter @gistory/api start",
+    "start": "pnpm --filter @snipspaces/api start",
     "check:licenses": "node scripts/check-licenses.mjs",
     "check": "pnpm typecheck && pnpm lint && pnpm test && pnpm build",
     "prepare": "husky"

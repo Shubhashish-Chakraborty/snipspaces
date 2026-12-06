@@ -1,6 +1,6 @@
 # Architecture
 
-Gistory is a single-origin web app: one Node process serves the built SPA and a small backend-for-frontend
+SnipSpaces is a single-origin web app: one Node process serves the built SPA and a small backend-for-frontend
 (BFF) under `/api/*`. The BFF exists for three reasons only: the OAuth token exchange needs the client secret,
 the access token must never reach browser JavaScript, and the strict CSP (`connect-src 'self'`) requires every
 network call to be same-origin. **No gist data is stored on the server**: it passes through the proxy and is
@@ -99,15 +99,15 @@ sequenceDiagram
   participant G as github.com
   B->>A: GET /api/auth/login
   A->>A: state = random 32B, verifier = random 32B, challenge = S256(verifier)
-  A-->>B: 302 to github.com/login/oauth/authorize?client_id&redirect_uri&scope=gist&state&code_challenge&code_challenge_method=S256<br/>Set-Cookie gistory_oauth = seal({state, verifier}) (10 min, HttpOnly, SameSite=Lax)
+  A-->>B: 302 to github.com/login/oauth/authorize?client_id&redirect_uri&scope=gist&state&code_challenge&code_challenge_method=S256<br/>Set-Cookie snipspaces_oauth = seal({state, verifier}) (10 min, HttpOnly, SameSite=Lax)
   B->>G: authorize (user consents)
   G-->>B: 302 /api/auth/callback?code&state
-  B->>A: GET /api/auth/callback?code&state (+ gistory_oauth cookie)
+  B->>A: GET /api/auth/callback?code&state (+ snipspaces_oauth cookie)
   A->>A: open cookie, constant-time compare state
   A->>G: POST /login/oauth/access_token (client_id, client_secret, code, redirect_uri, code_verifier) Accept: json
   G-->>A: { access_token, refresh_token?, expires_in? } or { error }
   A->>G: GET api.github.com/user (login)
-  A-->>B: 302 / + Set-Cookie gistory_session = seal({accessToken, refreshToken?, expiresAt?, login}); clear gistory_oauth
+  A-->>B: 302 / + Set-Cookie snipspaces_session = seal({accessToken, refreshToken?, expiresAt?, login}); clear snipspaces_oauth
   Note over A,B: Any failure redirects to /?auth_error=<code> (denied, state_mismatch, exchange_failed, network)
 ```
 

@@ -2,7 +2,7 @@
 import { z } from 'zod';
 
 /** Header every non-GET request to /api must carry (CSRF defence, together with an Origin check). */
-export const CSRF_HEADER = 'x-gistory-csrf';
+export const CSRF_HEADER = 'x-snipspaces-csrf';
 export const CSRF_HEADER_VALUE = '1';
 
 export const sessionUserSchema = z.object({

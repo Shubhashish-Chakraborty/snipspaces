@@ -2,7 +2,7 @@
  * IndexedDB schema (spec section 7). The UI reads these tables with useLiveQuery; only the sync
  * engine and the drafts API write to them.
  */
-import type { ParsedDescription } from '@gistory/shared/description';
+import type { ParsedDescription } from '@snipspaces/shared/description';
 import { Dexie, type EntityTable } from 'dexie';
 
 export interface FileMeta {
@@ -75,7 +75,7 @@ export interface MetaRecord {
   value: unknown;
 }
 
-export class GistoryDB extends Dexie {
+export class SnipSpacesDB extends Dexie {
   gists!: EntityTable<GistRecord, 'id'>;
   files!: Dexie.Table<FileRecord, [string, string]>;
   drafts!: Dexie.Table<DraftRecord, [string, string]>;
@@ -83,7 +83,7 @@ export class GistoryDB extends Dexie {
   pendingWrites!: EntityTable<PendingWriteRecord, 'id'>;
   meta!: EntityTable<MetaRecord, 'key'>;
 
-  constructor(name = 'gistory') {
+  constructor(name = 'snipspaces') {
     super(name);
     this.version(1).stores({
       gists: 'id, updatedAt',
@@ -122,4 +122,4 @@ export class GistoryDB extends Dexie {
   }
 }
 
-export const db = new GistoryDB();
+export const db = new SnipSpacesDB();

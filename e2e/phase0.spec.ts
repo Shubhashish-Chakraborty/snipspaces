@@ -9,9 +9,11 @@ test('login screen explains the access requested and passes axe', async ({
   cspViolations,
 }) => {
   await page.goto('/');
-  await expect(page.getByRole('heading', { level: 1, name: 'Gistory' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'SnipSpaces' })).toBeVisible();
   await expect(page.getByText('read and write your gists. No repositories.')).toBeVisible();
-  await expect(page.getByText('Gistory is not affiliated with GitHub or Microsoft.')).toBeVisible();
+  await expect(
+    page.getByText('SnipSpaces is not affiliated with GitHub or Microsoft.'),
+  ).toBeVisible();
   await expectNoA11yViolations(page);
   expect(cspViolations).toEqual([]);
 });
@@ -33,9 +35,9 @@ test('signs in through the OAuth redirect flow and loads gists from the mock', a
   expect(await session.json()).toMatchObject({ authenticated: true, user: { login: 'mock-user' } });
 
   // The token never reaches JavaScript: the session cookie is HttpOnly.
-  expect(await page.evaluate(() => document.cookie)).not.toContain('gistory_session');
+  expect(await page.evaluate(() => document.cookie)).not.toContain('snipspaces_session');
   const cookies = await page.context().cookies();
-  expect(cookies.find((c) => c.name === 'gistory_session')).toMatchObject({
+  expect(cookies.find((c) => c.name === 'snipspaces_session')).toMatchObject({
     httpOnly: true,
     sameSite: 'Lax',
   });
@@ -107,7 +109,7 @@ test('the side bar can be hidden and shown from the activity bar', async ({ page
 test('narrow windows get a desktop-only notice', async ({ page }) => {
   await page.setViewportSize({ width: 800, height: 700 });
   await page.goto('/');
-  await expect(page.getByText('Gistory is built for desktop browsers.')).toBeVisible();
+  await expect(page.getByText('SnipSpaces is built for desktop browsers.')).toBeVisible();
 });
 
 test('production responses carry the strict security headers', async ({ page }) => {

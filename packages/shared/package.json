@@ -1,5 +1,5 @@
 {
-  "name": "@gistory/shared",
+  "name": "@snipspaces/shared",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -11,7 +11,7 @@
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
-    "build": "echo \"@gistory/shared is consumed as source; nothing to build\""
+    "build": "echo \"@snipspaces/shared is consumed as source; nothing to build\""
   },
   "dependencies": {
     "zod": "^4.6.7"

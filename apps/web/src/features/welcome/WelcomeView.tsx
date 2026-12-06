@@ -1,4 +1,4 @@
-import { displayTitle } from '@gistory/shared/description';
+import { displayTitle } from '@snipspaces/shared/description';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Codicon } from '@/components/ui/Codicon';
 import { visibilityOf } from '@/components/ui/visibility';
@@ -15,7 +15,7 @@ export function WelcomeView() {
   );
   return (
     <div className="mx-auto max-w-4xl px-10 py-14">
-      <h1 className="text-3xl font-light">Gistory</h1>
+      <h1 className="text-3xl font-light">SnipSpaces</h1>
       <p className="mt-1 text-lg text-muted">A real workspace for your GitHub Gists.</p>
       <div className="mt-10 grid gap-12 md:grid-cols-2">
         <div className="space-y-8">

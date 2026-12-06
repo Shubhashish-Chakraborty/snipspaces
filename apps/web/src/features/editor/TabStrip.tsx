@@ -12,7 +12,7 @@ import {
 } from '@dnd-kit/core';
 import { horizontalListSortingStrategy, SortableContext, useSortable } from '@dnd-kit/sortable';
 import { CSS as DndCSS } from '@dnd-kit/utilities';
-import { displayTitle } from '@gistory/shared/description';
+import { displayTitle } from '@snipspaces/shared/description';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { ContextMenu } from 'radix-ui';
 import { useRef, type KeyboardEvent } from 'react';

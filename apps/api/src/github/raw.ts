@@ -3,7 +3,7 @@
  * Does not use the token and does not consume REST quota. Requires a signed-in session so this
  * server is not an anonymous content proxy.
  */
-import { parseRawUrl } from '@gistory/shared/raw-url';
+import { parseRawUrl } from '@snipspaces/shared/raw-url';
 import { Hono } from 'hono';
 import type { AppEnv, Services } from '../app-env.ts';
 import { lookupSession } from '../auth/refresh.ts';

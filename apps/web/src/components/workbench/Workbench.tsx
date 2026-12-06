@@ -1,4 +1,4 @@
-import type { SessionUser } from '@gistory/shared/api-types';
+import type { SessionUser } from '@snipspaces/shared/api-types';
 import { useEffect, useRef } from 'react';
 import {
   Group,
@@ -23,7 +23,7 @@ export function Workbench({ user }: { user: SessionUser }) {
   const sidebarVisible = useWorkbenchStore((s) => s.sidebarVisible);
   const setSidebarVisible = useWorkbenchStore((s) => s.setSidebarVisible);
   const sidebarRef = useRef<PanelImperativeHandle | null>(null);
-  const layout = useDefaultLayout({ id: 'gistory.workbench', storage: localStorage });
+  const layout = useDefaultLayout({ id: 'snipspaces.workbench', storage: localStorage });
   useGlobalShortcuts();
 
   // Boot: restore tabs from IndexedDB, then revalidate in the background (stale-while-revalidate).

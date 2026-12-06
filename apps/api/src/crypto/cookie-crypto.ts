@@ -35,7 +35,12 @@ export interface SealerOptions {
 async function deriveKey(secret: Uint8Array<ArrayBuffer>, purpose: string): Promise<CryptoKey> {
   const base = await crypto.subtle.importKey('raw', secret, 'HKDF', false, ['deriveKey']);
   return crypto.subtle.deriveKey(
-    { name: 'HKDF', hash: 'SHA-256', salt: utf8('gistory'), info: utf8(`gistory/${purpose}/v1`) },
+    {
+      name: 'HKDF',
+      hash: 'SHA-256',
+      salt: utf8('snipspaces'),
+      info: utf8(`snipspaces/${purpose}/v1`),
+    },
     base,
     { name: 'AES-GCM', length: 256 },
     false,

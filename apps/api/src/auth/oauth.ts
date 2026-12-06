@@ -3,7 +3,7 @@
  * Facts verified in docs/API_NOTES.md: client_secret is still required with PKCE, token endpoint
  * errors may arrive with HTTP 200 and an `error` field, refresh tokens are single use.
  */
-import { gitHubUserSchema, type GitHubUser } from '@gistory/shared/github-schemas';
+import { gitHubUserSchema, type GitHubUser } from '@snipspaces/shared/github-schemas';
 import { z } from 'zod';
 import { bytesToBase64, bytesToBase64Url, randomBytes, sha256 } from '../encoding.ts';
 import type { Logger } from '../logger.ts';

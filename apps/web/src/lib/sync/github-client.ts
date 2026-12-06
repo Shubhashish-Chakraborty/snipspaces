@@ -7,7 +7,7 @@ import {
   gistListSchema,
   type GistDetail,
   type GistSummary,
-} from '@gistory/shared/github-schemas';
+} from '@snipspaces/shared/github-schemas';
 import type { z } from 'zod';
 import { InvalidResponseError, toApiError } from '@/lib/api/http';
 import { PRIORITY, type Priority, type RateLimitGovernor } from './governor';

@@ -41,7 +41,7 @@ export const REDACT_PATHS = SENSITIVE_KEYS.flatMap((key) => {
 export function createLogger(level: string, destination?: DestinationStream): Logger {
   const options = {
     level,
-    base: { service: 'gistory-api' },
+    base: { service: 'snipspaces-api' },
     redact: { paths: REDACT_PATHS, censor: '[REDACTED]' },
     timestamp: pino.stdTimeFunctions.isoTime,
   };

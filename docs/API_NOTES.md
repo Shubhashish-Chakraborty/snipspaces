@@ -1,6 +1,6 @@
 # GitHub API notes
 
-Verified findings about the GitHub API that Gistory depends on. Each entry says **how** it was verified
+Verified findings about the GitHub API that SnipSpaces depends on. Each entry says **how** it was verified
 (live docs read on a date, or a real response inspected) so nobody has to trust memory. Update this file
 whenever a finding changes or a new endpoint is used.
 
@@ -32,7 +32,7 @@ Source: docs.github.com `apps/oauth-apps/building-oauth-apps/authorizing-oauth-a
 
 **Design consequences**
 
-- Gistory requests `scope=gist` and handles both expiring and non-expiring tokens. Because new OAuth Apps registered
+- SnipSpaces requests `scope=gist` and handles both expiring and non-expiring tokens. Because new OAuth Apps registered
   after 2027-01-05 only get expiring tokens, the refresh path is a core path, not an edge case: it is tested against the mock.
 - We do **not** add `offline_access` by default: an app configured for expiring tokens already gets a refresh token,
   and an app that is not still works with a non-expiring token. Recorded in DECISIONS.md (D-012).

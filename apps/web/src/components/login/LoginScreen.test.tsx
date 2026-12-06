@@ -5,12 +5,12 @@ import { LoginScreen } from './LoginScreen';
 describe('LoginScreen', () => {
   it('shows the wordmark, one sign-in action, and exactly what access is requested', () => {
     render(<LoginScreen />);
-    expect(screen.getByRole('heading', { level: 1, name: 'Gistory' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'SnipSpaces' })).toBeInTheDocument();
     const button = screen.getByRole('link', { name: 'Continue with GitHub' });
     expect(button).toHaveAttribute('href', '/api/auth/login');
     expect(screen.getByText(/read and write your gists\. No repositories\./)).toBeInTheDocument();
     expect(
-      screen.getByText('Your gists stay on GitHub. Gistory stores nothing on a server.'),
+      screen.getByText('Your gists stay on GitHub. SnipSpaces stores nothing on a server.'),
     ).toBeInTheDocument();
   });
 
@@ -19,7 +19,7 @@ describe('LoginScreen', () => {
     expect(screen.getByRole('link', { name: 'Privacy' })).toHaveAttribute('href', '/privacy');
     expect(screen.getByRole('link', { name: 'Terms' })).toHaveAttribute('href', '/terms');
     expect(
-      screen.getByText('Gistory is not affiliated with GitHub or Microsoft.'),
+      screen.getByText('SnipSpaces is not affiliated with GitHub or Microsoft.'),
     ).toBeInTheDocument();
   });
 

@@ -5,7 +5,7 @@ which lives in the untracked parent folder of this repo (see D-001).
 
 ## D-001 Repository layout
 
-The git repository is the `gistory/` folder. Its parent is deliberately untracked and holds `BUILD_PROMPT.md`
+The git repository is the `gistory/` folder (the local folder kept the old product name, see D-045). Its parent is deliberately untracked and holds `BUILD_PROMPT.md`
 and other material that must not be committed. `CLAUDE.md` originally said to keep the spec in the repo root;
 the human placed it in the parent instead, so `CLAUDE.md` now points to `../BUILD_PROMPT.md`.
 
@@ -49,7 +49,7 @@ unchanged in tests and e2e. The mock's authorize page is plain HTML with two lin
 ## D-008 Content cache key is the blob sha (spec deviation)
 
 The spec defines `contentKey = updatedAt + filename`. Verification showed `raw_url` embeds the **git blob sha** of
-the file content (API_NOTES.md). Gistory uses that sha as `contentKey` (fallback: `updatedAt + filename` when a URL
+the file content (API_NOTES.md). SnipSpaces uses that sha as `contentKey` (fallback: `updatedAt + filename` when a URL
 has no sha). Benefit: when one file of a multi-file gist changes, the unchanged files are not refetched, and raw
 URLs with a sha are safe to cache as immutable.
 
@@ -66,7 +66,7 @@ dropped from gist objects (unused) and `rate` dropped from `/rate_limit` (we rea
 
 ## D-011 Cookie format and key derivation
 
-`SESSION_SECRET` must decode to ≥32 bytes. Keys: HKDF-SHA256(secret, salt = "gistory", info = "gistory/<purpose>/v1")
+`SESSION_SECRET` must decode to ≥32 bytes. Keys: HKDF-SHA256(secret, salt = "snipspaces", info = "snipspaces/<purpose>/v1")
 → AES-256-GCM, so the session and OAuth-state cookies never share a key. Cookie value: `v1.<base64url iv>.<base64url
 ciphertext+tag>`, 96-bit random IV per seal. The sealed payload carries its own issued-at and expiry, checked after
 decryption, so a stolen old cookie cannot outlive its purpose even if the browser keeps it. Rotation: seal with the
@@ -145,7 +145,7 @@ exactly like a direct request; it cannot reach anything the allowlist would refu
 ## D-023 "Revoke access" revokes the token, not the whole grant
 
 As the spec says, `POST /api/auth/revoke` calls `DELETE /applications/{client_id}/token`. GitHub also offers
-`DELETE /applications/{client_id}/grant`, which removes Gistory from the user's authorized apps entirely (all
+`DELETE /applications/{client_id}/grant`, which removes SnipSpaces from the user's authorized apps entirely (all
 tokens). That matches "revoke access" more literally. Kept as specified; flagged to the human.
 
 ## D-024 Radix menus are non-modal for now
@@ -174,7 +174,7 @@ external requests.
 
 `pnpm licenses` is a built-in pnpm command, so the policy script is `pnpm check:licenses`.
 
-## D-029 GitHub rejects OAuth App names starting with "Gist" (open brand question)
+## D-029 GitHub rejects OAuth App names starting with "Gist" (resolved by D-045)
 
 Registering the OAuth App as `Gistory (dev)` fails with "Name should not begin with 'GitHub' or 'Gist'" (observed
 2026-12-06). The dev app is registered as `Local Gistory (dev)`; nothing in the code depends on the app name.
@@ -246,7 +246,7 @@ feature set is part of the Phase 3 performance pass. Eager code must never impor
 
 `pnpm audit` flags `dompurify < 3.5.0` (GHSA-hrxw-jjj6-2g2j, GHSA-qm7q-q8h9-jg8q), declared by
 `monaco-editor`. Monaco imports its own vendored copy (`esm/vs/base/browser/dompurify`, 3.4.17) and never uses
-the affected `SAFE_FOR_TEMPLATES` mode, so Gistory is not exposed. A pnpm override lifts the unused npm copy to
+the affected `SAFE_FOR_TEMPLATES` mode, so SnipSpaces is not exposed. A pnpm override lifts the unused npm copy to
 `>=3.5.1` so the CI audit stays meaningful. Revisit when Monaco updates its vendored copy.
 
 ## D-040 Phase 1 conflict flow is a dialog
@@ -283,3 +283,16 @@ Monaco's `renderFinalNewline` defaults to `'dimmed'` on Linux and `'on'` elsewhe
 fails the 4.5:1 contrast rule. The editor now sets `'on'`. The failure showed up in CI once e2e stopped faking a
 Windows user agent (D-043). Two e2e tests deliberately present as Linux and run axe on an open editor in both
 themes, so OS-specific editor defaults are caught on any developer machine.
+
+## D-045 Product renamed from Gistory to SnipSpaces (2026-12-07, decided by the human)
+
+Reasons: D-029 (no OAuth App could be named "Gistory") and a third-party "GIST" mark. "SnipSpaces" contains
+neither "Git" nor "Gist". Known and accepted: a small iOS code snippet manager is called "Snipspace"; keep the
+name paired with "for GitHub Gists", and get legal advice before registering a mark. This was a web search, not a
+trademark clearance.
+
+Renamed: UI copy, page title, workspace packages (`@snipspaces/*`), cookies (`snipspaces_session`,
+`snipspaces_oauth`), CSRF header (`x-snipspaces-csrf`), cookie key derivation labels, IndexedDB database,
+localStorage keys, editor themes, log service name and `User-Agent`. No data migration (pre-launch, one user):
+signing in again is required, settings start from defaults and the cache refills from GitHub. The old `gistory`
+IndexedDB database stays in the browser until site data is cleared. The local folder keeps its old name.

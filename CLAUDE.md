@@ -1,8 +1,10 @@
-# CLAUDE.md - Gistory
+# CLAUDE.md - SnipSpaces
 
-Gistory is a browser-based, VS Code-style workspace for GitHub Gists. Users sign in with GitHub, see their gists in an explorer tree, edit them in a Monaco editor with tabs, and everything is cached locally so the GitHub API limit is never a problem.
+SnipSpaces is a browser-based, VS Code-style workspace for GitHub Gists. Users sign in with GitHub, see their gists in an explorer tree, edit them in a Monaco editor with tabs, and everything is cached locally so the GitHub API limit is never a problem.
 
 This file is the standing rulebook. The full product spec lives in `../BUILD_PROMPT.md`, in the parent folder of this repo. That parent folder is deliberately not git-tracked: it holds the spec and anything else that must never be committed. Do not copy the spec into the repo (see `docs/DECISIONS.md` D-001). If this file and the spec ever disagree, stop and ask the human.
+
+The product was renamed from "Gistory" to **SnipSpaces** after the spec was written (decided by the human, `docs/DECISIONS.md` D-045). Wherever the spec says Gistory / `gistory`, read SnipSpaces / `snipspaces`. The local folder keeps the old name.
 
 ## Commands (keep this section accurate when scripts change)
 
@@ -61,8 +63,8 @@ docs/             ARCHITECTURE.md, API_NOTES.md, SETUP.md, DEPLOY.md, KEYBINDING
 
 ### Branding and legal
 
-- Product name: Gistory. Do not use the GitHub logo, Octocat, the VS Code logo or the words "VS Code" / "Visual Studio Code" in UI, domain, repo name or marketing copy. "for GitHub Gists" as plain descriptive text is fine.
-- Footer states: "Gistory is not affiliated with GitHub or Microsoft."
+- Product name: SnipSpaces. Do not use the GitHub logo, Octocat, the VS Code logo or the words "VS Code" / "Visual Studio Code" in UI, domain, repo name or marketing copy. "for GitHub Gists" as plain descriptive text is fine.
+- Footer states: "SnipSpaces is not affiliated with GitHub or Microsoft."
 - Icons: `@vscode/codicons` (verify license, attribution required if CC BY). Keep a generated third-party licenses page.
 - Only MIT / Apache-2.0 / BSD / ISC dependencies unless the human approves otherwise. CI checks this.
 

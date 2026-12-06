@@ -1,5 +1,5 @@
 {
-  "name": "@gistory/web",
+  "name": "@snipspaces/web",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -13,7 +13,7 @@
     "@dnd-kit/core": "^6.3.1",
     "@dnd-kit/sortable": "^10.0.0",
     "@dnd-kit/utilities": "^3.2.2",
-    "@gistory/shared": "workspace:*",
+    "@snipspaces/shared": "workspace:*",
     "@tanstack/react-virtual": "^3.14.32",
     "@vscode/codicons": "^0.0.46-24",
     "dexie": "^4.4.7",

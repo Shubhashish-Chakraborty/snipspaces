@@ -1,4 +1,4 @@
-import { AUTH_ERROR_MESSAGES, isAuthErrorCode } from '@gistory/shared/api-types';
+import { AUTH_ERROR_MESSAGES, isAuthErrorCode } from '@snipspaces/shared/api-types';
 import { useEffect, useState } from 'react';
 import { LegalPage } from '@/components/legal/LegalPage';
 import { LoginScreen } from '@/components/login/LoginScreen';
@@ -21,7 +21,7 @@ function useAuthError(): string | undefined {
 function DesktopOnlyNotice() {
   return (
     <div className="fixed inset-0 z-[100] hidden flex-col items-center justify-center gap-2 bg-editor p-8 text-center text-editor-fg max-[899px]:flex">
-      <p className="text-lg">Gistory is built for desktop browsers.</p>
+      <p className="text-lg">SnipSpaces is built for desktop browsers.</p>
       <p className="text-muted">Make the window at least 900 pixels wide to continue.</p>
     </div>
   );
@@ -39,7 +39,7 @@ function Shell() {
   switch (state.status) {
     case 'loading':
       return (
-        <div aria-busy="true" aria-label="Loading Gistory" className="flex h-full">
+        <div aria-busy="true" aria-label="Loading SnipSpaces" className="flex h-full">
           <div className="h-full w-12 bg-activitybar" />
           <div className="h-full w-[300px] bg-sidebar" />
           <div className="h-full flex-1 bg-editor" />

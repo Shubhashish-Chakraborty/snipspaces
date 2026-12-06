@@ -1,8 +1,8 @@
 /**
  * /api/auth/*: login, callback, session, logout, revoke.
  */
-import type { AuthErrorCode, SessionResponse } from '@gistory/shared/api-types';
-import type { GitHubUser } from '@gistory/shared/github-schemas';
+import type { AuthErrorCode, SessionResponse } from '@snipspaces/shared/api-types';
+import type { GitHubUser } from '@snipspaces/shared/github-schemas';
 import { Hono } from 'hono';
 import type { AppEnv, Services } from '../app-env.ts';
 import { timingSafeEqual } from '../encoding.ts';

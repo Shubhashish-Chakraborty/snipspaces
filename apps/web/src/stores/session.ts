@@ -1,4 +1,4 @@
-import type { SessionUser } from '@gistory/shared/api-types';
+import type { SessionUser } from '@snipspaces/shared/api-types';
 import { create } from 'zustand';
 import { describeError } from '@/lib/api/http';
 import { fetchSession, logout, revokeAndLogout } from '@/lib/api/session';
@@ -40,7 +40,7 @@ export const useSessionStore = create<SessionStore>()((set) => ({
           state: {
             status: 'anonymous',
             notice: revoked
-              ? 'Signed out. Gistory’s access to your gists was revoked on GitHub.'
+              ? 'Signed out. SnipSpaces’ access to your gists was revoked on GitHub.'
               : 'Signed out, but GitHub did not confirm the revocation. You can revoke access in GitHub Settings → Applications.',
           },
         });

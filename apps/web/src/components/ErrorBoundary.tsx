@@ -18,7 +18,7 @@ export class ErrorBoundary extends Component<Props, State> {
 
   override componentDidCatch(error: Error, info: ErrorInfo): void {
     // Console only: no telemetry. Never includes gist content (component stack + message).
-    console.error('Gistory crashed:', error.message, info.componentStack);
+    console.error('SnipSpaces crashed:', error.message, info.componentStack);
   }
 
   override render() {
@@ -30,7 +30,7 @@ export class ErrorBoundary extends Component<Props, State> {
       >
         <h1 className="text-xl">Something went wrong</h1>
         <p className="max-w-md text-center text-muted">
-          Gistory hit an unexpected error. Your local drafts are kept. Reload to continue.
+          SnipSpaces hit an unexpected error. Your local drafts are kept. Reload to continue.
         </p>
         <button
           type="button"

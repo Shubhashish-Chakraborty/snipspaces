@@ -242,8 +242,8 @@ export class RateLimitGovernor {
             task.reject(
               new RateLimitError(
                 verdict.kind === 'exhausted'
-                  ? 'GitHub API quota is used up. Gistory will continue when it resets.'
-                  : 'GitHub asked Gistory to slow down. Try again in a few minutes.',
+                  ? 'GitHub API quota is used up. SnipSpaces will continue when it resets.'
+                  : 'GitHub asked SnipSpaces to slow down. Try again in a few minutes.',
                 verdict.until,
               ),
             );

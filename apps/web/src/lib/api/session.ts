@@ -1,4 +1,4 @@
-import { sessionResponseSchema, type SessionResponse } from '@gistory/shared/api-types';
+import { sessionResponseSchema, type SessionResponse } from '@snipspaces/shared/api-types';
 import { z } from 'zod';
 import { apiJson, apiRequest } from './http';
 

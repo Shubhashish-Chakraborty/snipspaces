@@ -55,8 +55,8 @@ export function Banners() {
           <Codicon name="watch" className="text-warning" />
           <span className="flex-1">
             {rate.state === 'exhausted'
-              ? `GitHub API quota is used up. Gistory resumes at ${new Date(paused).toLocaleTimeString()} (in ${formatCountdown(paused - now)}).`
-              : `GitHub asked Gistory to slow down. Resuming in ${formatCountdown(paused - now)}.`}{' '}
+              ? `GitHub API quota is used up. SnipSpaces resumes at ${new Date(paused).toLocaleTimeString()} (in ${formatCountdown(paused - now)}).`
+              : `GitHub asked SnipSpaces to slow down. Resuming in ${formatCountdown(paused - now)}.`}{' '}
             Your edits are kept locally meanwhile.
           </span>
         </div>

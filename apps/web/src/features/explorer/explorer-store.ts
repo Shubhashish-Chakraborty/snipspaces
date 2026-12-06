@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 
-const STORAGE_KEY = 'gistory.explorer.expanded';
+const STORAGE_KEY = 'snipspaces.explorer.expanded';
 
 function loadExpanded(): Set<string> {
   try {

@@ -23,7 +23,7 @@ export function EditorArea() {
       </nav>
       <div role="tabpanel" aria-label="Welcome" className="min-h-0 flex-1 overflow-auto">
         <div className="mx-auto max-w-3xl px-10 py-16">
-          <h1 className="text-3xl font-light">Gistory</h1>
+          <h1 className="text-3xl font-light">SnipSpaces</h1>
           <p className="mt-1 text-lg text-muted">A real workspace for your GitHub Gists.</p>
           <div className="mt-10 grid gap-10 sm:grid-cols-2">
             <div>

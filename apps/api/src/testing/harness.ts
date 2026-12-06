@@ -60,7 +60,7 @@ export async function createHarness(
           headers.set('Cookie', [...cookies].map(([k, v]) => `${k}=${v}`).join('; '));
         const method = (rest.method ?? 'GET').toUpperCase();
         if (csrf && method !== 'GET') {
-          if (!headers.has('x-gistory-csrf')) headers.set('x-gistory-csrf', '1');
+          if (!headers.has('x-snipspaces-csrf')) headers.set('x-snipspaces-csrf', '1');
           if (!headers.has('Origin')) headers.set('Origin', APP_URL);
         }
         const url = path.startsWith('http') ? path : `http://localhost:8787${path}`;

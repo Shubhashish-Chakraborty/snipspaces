@@ -11,7 +11,7 @@ export function LegalPage({ kind }: LegalPageProps) {
     <div className="h-full overflow-auto bg-editor text-editor-fg">
       <main className="mx-auto max-w-2xl px-6 py-12">
         <p className="mb-6">
-          <a href="/">← Back to Gistory</a>
+          <a href="/">← Back to SnipSpaces</a>
         </p>
         <h1 className="mb-2 text-2xl font-semibold">{title}</h1>
         <p className="mb-6 border border-warning px-3 py-2 text-warning" role="note">
@@ -19,10 +19,11 @@ export function LegalPage({ kind }: LegalPageProps) {
         </p>
         {kind === 'privacy' ? (
           <div className="space-y-3">
-            <p>Your gists stay on GitHub. Gistory stores no gist content on any server.</p>
+            <p>Your gists stay on GitHub. SnipSpaces stores no gist content on any server.</p>
             <p>
-              Gistory caches your gists in your own browser (IndexedDB) so the app opens instantly.
-              Signing out does not delete this cache yet; clearing site data in your browser does.
+              SnipSpaces caches your gists in your own browser (IndexedDB) so the app opens
+              instantly. Signing out does not delete this cache yet; clearing site data in your
+              browser does.
             </p>
             <p>
               The server keeps your GitHub access token only inside an encrypted, HttpOnly cookie in
@@ -36,7 +37,7 @@ export function LegalPage({ kind }: LegalPageProps) {
         ) : (
           <div className="space-y-3">
             <p>
-              Gistory is provided as is, without warranty. You are responsible for the content of
+              SnipSpaces is provided as is, without warranty. You are responsible for the content of
               your gists.
             </p>
             <p>Secret gists are not private: anyone with the link can view them.</p>

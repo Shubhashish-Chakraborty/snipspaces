@@ -15,7 +15,7 @@ function capture() {
 
 const SECRETS = {
   bearer: 'Bearer gho_LEAKED_ACCESS_TOKEN',
-  cookie: 'gistory_session=v1.LEAKEDCOOKIE.abc',
+  cookie: 'snipspaces_session=v1.LEAKEDCOOKIE.abc',
   refresh: 'ghr_LEAKED_REFRESH_TOKEN',
   content: 'const LEAKED_GIST_CONTENT = 1;',
   clientSecret: 'LEAKED_CLIENT_SECRET',

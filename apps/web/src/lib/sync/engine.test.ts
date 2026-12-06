@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto';
-import type { GistDetail } from '@gistory/shared/github-schemas';
+import type { GistDetail } from '@snipspaces/shared/github-schemas';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { GistoryDB } from '@/lib/db/schema';
+import { SnipSpacesDB } from '@/lib/db/schema';
 import { SyncEngine, validateFilename } from './engine';
 import { ConflictError, EmptyFileError, GistDeletedError, ValidationError } from './errors';
 import { PRIORITY } from './governor';
@@ -180,12 +180,12 @@ class FakeGitHub implements GitHubClient {
 }
 
 let dbIndex = 0;
-let db: GistoryDB;
+let db: SnipSpacesDB;
 let github: FakeGitHub;
 let engine: SyncEngine;
 
 beforeEach(() => {
-  db = new GistoryDB(`test-${dbIndex++}`);
+  db = new SnipSpacesDB(`test-${dbIndex++}`);
   github = new FakeGitHub();
   engine = new SyncEngine(db, github);
   useSyncStatus.setState({ phase: 'idle', authExpired: false, error: null, saving: [] });

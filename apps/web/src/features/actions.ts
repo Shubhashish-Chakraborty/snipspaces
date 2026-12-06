@@ -2,7 +2,7 @@
  * User actions: everything a click, menu item or shortcut can do. Each wraps the sync engine with
  * the dialogs, toasts and tab updates it needs, and turns every failure into actionable text.
  */
-import { displayTitle } from '@gistory/shared/description';
+import { displayTitle } from '@snipspaces/shared/description';
 import { AuthRequiredError, NetworkError } from '@/lib/api/http';
 import { db, type GistRecord } from '@/lib/db/schema';
 import { describeEngineError, validateFilename } from '@/lib/sync/engine';

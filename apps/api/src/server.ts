@@ -103,7 +103,7 @@ async function main(): Promise<void> {
         mock: config.mockGithub,
         static: Boolean(config.staticDir),
       },
-      'Gistory API listening',
+      'SnipSpaces API listening',
     );
   });
 

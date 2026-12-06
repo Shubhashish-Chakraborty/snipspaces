@@ -1,4 +1,4 @@
-import { displayTitle } from '@gistory/shared/description';
+import { displayTitle } from '@snipspaces/shared/description';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Codicon } from '@/components/ui/Codicon';
 import { visibilityOf } from '@/components/ui/visibility';

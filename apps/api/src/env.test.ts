@@ -54,7 +54,7 @@ describe('loadConfig', () => {
       message({
         ...REAL,
         NODE_ENV: 'production',
-        APP_URL: 'https://gistory.example',
+        APP_URL: 'https://snipspaces.example',
         MOCK_GITHUB: 'true',
       }),
     ).toMatch(/MOCK_GITHUB=true is refused when NODE_ENV=production/);
@@ -82,9 +82,9 @@ describe('loadConfig', () => {
   it('validates APP_URL', () => {
     expect(message({ ...REAL, APP_URL: 'http://localhost:5173/app' })).toMatch(/origin only/);
     expect(message({ ...REAL, APP_URL: 'ftp://x' })).toMatch(/APP_URL/);
-    expect(message({ ...REAL, NODE_ENV: 'production', APP_URL: 'http://gistory.example' })).toMatch(
-      /https in production/,
-    );
+    expect(
+      message({ ...REAL, NODE_ENV: 'production', APP_URL: 'http://snipspaces.example' }),
+    ).toMatch(/https in production/);
     expect(loadConfig({ ...REAL, APP_URL: 'http://localhost:5173/' }).appUrl).toBe(
       'http://localhost:5173',
     );

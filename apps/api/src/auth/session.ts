@@ -1,13 +1,13 @@
 /**
- * Session cookie (`gistory_session`) and OAuth-flow cookie (`gistory_oauth`) handling.
+ * Session cookie (`snipspaces_session`) and OAuth-flow cookie (`snipspaces_oauth`) handling.
  */
 import type { Context } from 'hono';
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 import { z } from 'zod';
 import type { Sealer } from '../crypto/cookie-crypto.ts';
 
-export const SESSION_COOKIE = 'gistory_session';
-export const OAUTH_COOKIE = 'gistory_oauth';
+export const SESSION_COOKIE = 'snipspaces_session';
+export const OAUTH_COOKIE = 'snipspaces_oauth';
 export const SESSION_TTL_SECONDS = 30 * 24 * 60 * 60;
 export const OAUTH_TTL_SECONDS = 10 * 60;
 /** Browsers drop cookies over 4096 bytes (name + value + attributes). */

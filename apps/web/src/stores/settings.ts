@@ -22,7 +22,7 @@ export const settingsSchema = z.object({
 });
 export type Settings = z.infer<typeof settingsSchema>;
 
-const STORAGE_KEY = 'gistory.settings';
+const STORAGE_KEY = 'snipspaces.settings';
 export const DEFAULT_SETTINGS: Settings = settingsSchema.parse({});
 
 function load(): Settings {
