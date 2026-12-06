@@ -1,0 +1,343 @@
+/**
+ * Renders the current dialog request with a native <dialog> (focus trap, Escape and top layer
+ * come from the browser, and nothing injects <style> elements, which keeps the CSP simple).
+ */
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { validateFilename } from '@/lib/sync/engine';
+import { useDialogs, type DialogRequest } from '@/stores/dialogs';
+import { VISIBILITY_COPY } from '../ui/visibility';
+
+const buttonBase = 'h-7 px-3 text-[13px] focus-visible:outline-offset-2';
+const primary = `${buttonBase} bg-button text-button-fg hover:bg-button-hover disabled:opacity-50`;
+const danger = `${buttonBase} bg-[#c72e0f] text-white hover:bg-[#a52508]`;
+const secondary = `${buttonBase} border border-input-border bg-input text-input-fg hover:bg-list-hover`;
+const inputClass =
+  'h-7 w-full border border-input-border bg-input px-2 text-input-fg outline-none focus:border-focus';
+
+interface ModalProps {
+  title: string;
+  onCancel: () => void;
+  onSubmit: () => void;
+  children: ReactNode;
+  footer: ReactNode;
+  width?: string;
+}
+
+function Modal({ title, onCancel, onSubmit, children, footer, width = 'w-[440px]' }: ModalProps) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+  useEffect(() => {
+    const dialog = ref.current;
+    if (dialog && !dialog.open) dialog.showModal();
+    return () => dialog?.close();
+  }, []);
+  return (
+    <dialog
+      ref={ref}
+      aria-labelledby={titleId}
+      onCancel={(event) => {
+        event.preventDefault();
+        onCancel();
+      }}
+      className={`${width} max-w-[90vw] border border-menu-border bg-menu p-0 text-menu-fg shadow-xl backdrop:bg-scrim`}
+    >
+      <form
+        method="dialog"
+        onSubmit={(event) => {
+          event.preventDefault();
+          onSubmit();
+        }}
+      >
+        <h2 id={titleId} className="px-4 pt-3 pb-2 text-[13px] font-semibold">
+          {title}
+        </h2>
+        <div className="space-y-3 px-4 pb-3">{children}</div>
+        <div className="flex justify-end gap-2 border-t border-menu-border px-4 py-2.5">
+          {footer}
+        </div>
+      </form>
+    </dialog>
+  );
+}
+
+function CreateGistDialog({
+  request,
+}: {
+  request: Extract<DialogRequest, { kind: 'create-gist' }>;
+}) {
+  const close = useDialogs((s) => s.close);
+  const [description, setDescription] = useState('');
+  const [filename, setFilename] = useState('');
+  const [isPublic, setPublic] = useState(false);
+  const [confirmedPublic, setConfirmedPublic] = useState(false);
+  const [touched, setTouched] = useState(false);
+  const error = validateFilename(filename, []);
+  const ids = {
+    description: useId(),
+    filename: useId(),
+    hint: useId(),
+    error: useId(),
+    confirm: useId(),
+  };
+
+  const cancel = () => {
+    close();
+    request.resolve(null);
+  };
+  return (
+    <Modal
+      title="New Gist"
+      onCancel={cancel}
+      onSubmit={() => {
+        setTouched(true);
+        if (error || (isPublic && !confirmedPublic)) return;
+        close();
+        request.resolve({ description: description.trim(), filename, public: isPublic });
+      }}
+      footer={
+        <>
+          <button type="button" className={secondary} onClick={cancel}>
+            Cancel
+          </button>
+          <button type="submit" className={primary} disabled={isPublic && !confirmedPublic}>
+            Create
+          </button>
+        </>
+      }
+    >
+      <div>
+        <label htmlFor={ids.description} className="mb-1 block">
+          Description
+        </label>
+        <input
+          id={ids.description}
+          className={inputClass}
+          value={description}
+          placeholder="Folder/Sub/Title - notes #tag"
+          aria-describedby={ids.hint}
+          onChange={(e) => setDescription(e.target.value)}
+        />
+        <p id={ids.hint} className="mt-1 text-xs text-muted">
+          Folders and tags come from the description, e.g.{' '}
+          <code>Work/Infra/Nginx - notes #ops</code>.
+        </p>
+      </div>
+      <div>
+        <label htmlFor={ids.filename} className="mb-1 block">
+          First file name
+        </label>
+        <input
+          id={ids.filename}
+          className={inputClass}
+          value={filename}
+          placeholder="notes.md"
+          required
+          aria-invalid={touched && error !== null}
+          aria-describedby={touched && error ? ids.error : undefined}
+          onChange={(e) => setFilename(e.target.value)}
+          onBlur={() => setTouched(true)}
+        />
+        {touched && error && (
+          <p id={ids.error} role="alert" className="mt-1 text-xs text-error">
+            {error}
+          </p>
+        )}
+      </div>
+      <fieldset>
+        <legend className="mb-1">Visibility (cannot be changed later)</legend>
+        <label className="flex items-start gap-2 py-1">
+          <input
+            type="radio"
+            name="visibility"
+            checked={!isPublic}
+            onChange={() => setPublic(false)}
+            className="mt-0.5"
+          />
+          <span>
+            <strong>{VISIBILITY_COPY.secret.label}</strong>
+            <span className="block text-xs text-muted">{VISIBILITY_COPY.secret.description}</span>
+          </span>
+        </label>
+        <label className="flex items-start gap-2 py-1">
+          <input
+            type="radio"
+            name="visibility"
+            checked={isPublic}
+            onChange={() => {
+              setPublic(true);
+              setConfirmedPublic(false);
+            }}
+            className="mt-0.5"
+          />
+          <span>
+            <strong>{VISIBILITY_COPY.public.label}</strong>
+            <span className="block text-xs text-muted">{VISIBILITY_COPY.public.description}</span>
+          </span>
+        </label>
+        {isPublic && (
+          <label
+            htmlFor={ids.confirm}
+            className="mt-1 flex items-start gap-2 border border-warning px-2 py-1.5 text-warning"
+          >
+            <input
+              id={ids.confirm}
+              type="checkbox"
+              checked={confirmedPublic}
+              onChange={(e) => setConfirmedPublic(e.target.checked)}
+              className="mt-0.5"
+            />
+            <span>
+              I understand this gist will be visible to everyone and indexed by search engines.
+            </span>
+          </label>
+        )}
+      </fieldset>
+    </Modal>
+  );
+}
+
+function PromptDialog({ request }: { request: Extract<DialogRequest, { kind: 'prompt' }> }) {
+  const close = useDialogs((s) => s.close);
+  const [value, setValue] = useState(request.initial);
+  const [touched, setTouched] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const inputId = useId();
+  const errorId = useId();
+  const error = request.validate?.(value) ?? null;
+
+  useEffect(() => {
+    const input = inputRef.current;
+    if (!input) return;
+    input.focus();
+    const [start, end] = request.selection ?? [0, request.initial.length];
+    input.setSelectionRange(start, end);
+  }, [request]);
+
+  const cancel = () => {
+    close();
+    request.resolve(null);
+  };
+  return (
+    <Modal
+      title={request.title}
+      onCancel={cancel}
+      onSubmit={() => {
+        setTouched(true);
+        if (error) return;
+        close();
+        request.resolve(value);
+      }}
+      footer={
+        <>
+          <button type="button" className={secondary} onClick={cancel}>
+            Cancel
+          </button>
+          <button type="submit" className={primary}>
+            {request.confirmLabel}
+          </button>
+        </>
+      }
+    >
+      <label htmlFor={inputId} className="mb-1 block">
+        {request.label}
+      </label>
+      <input
+        ref={inputRef}
+        id={inputId}
+        className={inputClass}
+        value={value}
+        aria-invalid={touched && error !== null}
+        aria-describedby={touched && error ? errorId : undefined}
+        onChange={(e) => {
+          setValue(e.target.value);
+          setTouched(true);
+        }}
+      />
+      {touched && error && (
+        <p id={errorId} role="alert" className="text-xs text-error">
+          {error}
+        </p>
+      )}
+    </Modal>
+  );
+}
+
+function ConfirmDialog({ request }: { request: Extract<DialogRequest, { kind: 'confirm' }> }) {
+  const close = useDialogs((s) => s.close);
+  const answer = (value: boolean) => {
+    close();
+    request.resolve(value);
+  };
+  return (
+    <Modal
+      title={request.title}
+      onCancel={() => answer(false)}
+      onSubmit={() => answer(true)}
+      footer={
+        <>
+          <button type="button" className={secondary} onClick={() => answer(false)}>
+            Cancel
+          </button>
+          <button type="submit" className={request.danger ? danger : primary}>
+            {request.confirmLabel}
+          </button>
+        </>
+      }
+    >
+      <p>{request.message}</p>
+    </Modal>
+  );
+}
+
+function ConflictDialog({ request }: { request: Extract<DialogRequest, { kind: 'conflict' }> }) {
+  const close = useDialogs((s) => s.close);
+  const answer = (value: 'overwrite' | 'discard' | 'cancel') => {
+    close();
+    request.resolve(value);
+  };
+  return (
+    <Modal
+      title="This gist changed on GitHub"
+      width="w-[520px]"
+      onCancel={() => answer('cancel')}
+      onSubmit={() => answer('cancel')}
+      footer={
+        <>
+          <button type="button" className={secondary} onClick={() => answer('discard')}>
+            Take Theirs (discard mine)
+          </button>
+          <button type="button" className={danger} onClick={() => answer('overwrite')}>
+            Keep Mine (overwrite)
+          </button>
+          <button type="submit" className={primary}>
+            Cancel
+          </button>
+        </>
+      }
+    >
+      <p>
+        “{request.gistTitle}” was updated on GitHub after you started editing. Saving now would
+        replace those changes.
+      </p>
+      <p className="text-muted">
+        Your edits are safe as a local draft. Cancel to review first; a side-by-side diff arrives in
+        a later update.
+      </p>
+    </Modal>
+  );
+}
+
+export function DialogHost() {
+  const current = useDialogs((s) => s.current);
+  if (!current) return null;
+  switch (current.kind) {
+    case 'create-gist':
+      return <CreateGistDialog request={current} />;
+    case 'prompt':
+      return <PromptDialog key={current.title + current.initial} request={current} />;
+    case 'confirm':
+      return <ConfirmDialog request={current} />;
+    case 'conflict':
+      return <ConflictDialog request={current} />;
+  }
+}

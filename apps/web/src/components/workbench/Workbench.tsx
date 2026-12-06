@@ -7,9 +7,15 @@ import {
   useDefaultLayout,
   type PanelImperativeHandle,
 } from 'react-resizable-panels';
+import { DialogHost } from '@/components/dialogs/DialogHost';
+import { Toaster } from '@/components/Toaster';
+import { EditorGroup } from '@/features/editor/EditorGroup';
+import { useGlobalShortcuts } from '@/features/shortcuts';
+import { engine } from '@/lib/sync/instance';
+import { useTabs } from '@/stores/tabs';
 import { useWorkbenchStore } from '@/stores/workbench';
 import { ActivityBar } from './ActivityBar';
-import { EditorArea } from './EditorArea';
+import { Banners } from './Banners';
 import { SideBar } from './SideBar';
 import { StatusBar } from './StatusBar';
 
@@ -18,6 +24,26 @@ export function Workbench({ user }: { user: SessionUser }) {
   const setSidebarVisible = useWorkbenchStore((s) => s.setSidebarVisible);
   const sidebarRef = useRef<PanelImperativeHandle | null>(null);
   const layout = useDefaultLayout({ id: 'gistory.workbench', storage: localStorage });
+  useGlobalShortcuts();
+
+  // Boot: restore tabs from IndexedDB, then revalidate in the background (stale-while-revalidate).
+  useEffect(() => {
+    const unsubscribe = engine.subscribe({
+      gistReplaced: (from, to) => useTabs.getState().remapGist(from, to),
+      gistRemoved: (id) => useTabs.getState().removeGist(id),
+    });
+    void useTabs
+      .getState()
+      .restore()
+      .then(() => engine.start(user.login))
+      .catch((error: unknown) => {
+        engine.reportError(error);
+      });
+    return () => {
+      unsubscribe();
+      engine.stop();
+    };
+  }, [user.login]);
 
   useEffect(() => {
     const panel = sidebarRef.current;
@@ -46,11 +72,18 @@ export function Workbench({ user }: { user: SessionUser }) {
           </Panel>
           <Separator className="w-px bg-border outline-none hover:bg-focus focus-visible:bg-focus data-[separator=active]:bg-focus" />
           <Panel id="editor" minSize={300}>
-            <EditorArea />
+            <div className="flex h-full flex-col">
+              <Banners />
+              <div className="min-h-0 flex-1">
+                <EditorGroup />
+              </div>
+            </div>
           </Panel>
         </Group>
       </div>
-      <StatusBar user={user} />
+      <StatusBar />
+      <DialogHost />
+      <Toaster />
     </div>
   );
 }

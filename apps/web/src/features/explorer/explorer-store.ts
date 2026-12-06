@@ -1,0 +1,59 @@
+import { create } from 'zustand';
+
+const STORAGE_KEY = 'gistory.explorer.expanded';
+
+function loadExpanded(): Set<string> {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    const parsed: unknown = raw ? JSON.parse(raw) : [];
+    return new Set(
+      Array.isArray(parsed) ? parsed.filter((v): v is string => typeof v === 'string') : [],
+    );
+  } catch {
+    return new Set();
+  }
+}
+
+interface ExplorerState {
+  expanded: Set<string>;
+  /** Key of the focused/selected row. */
+  selected: string | null;
+  filter: string;
+  setExpanded: (key: string, expanded: boolean) => void;
+  expandMany: (keys: string[]) => void;
+  collapseAll: () => void;
+  select: (key: string | null) => void;
+  setFilter: (filter: string) => void;
+}
+
+function persist(expanded: Set<string>): void {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify([...expanded]));
+  } catch {
+    // Storage unavailable: expansion lasts for this page only.
+  }
+}
+
+export const useExplorer = create<ExplorerState>()((set, get) => ({
+  expanded: loadExpanded(),
+  selected: null,
+  filter: '',
+  setExpanded(key, value) {
+    const expanded = new Set(get().expanded);
+    if (value) expanded.add(key);
+    else expanded.delete(key);
+    persist(expanded);
+    set({ expanded });
+  },
+  expandMany(keys) {
+    const expanded = new Set([...get().expanded, ...keys]);
+    persist(expanded);
+    set({ expanded });
+  },
+  collapseAll() {
+    persist(new Set());
+    set({ expanded: new Set() });
+  },
+  select: (selected) => set({ selected }),
+  setFilter: (filter) => set({ filter }),
+}));

@@ -1,59 +1,129 @@
-import type { SessionUser } from '@gistory/shared/api-types';
-import type { RateLimitResponse } from '@gistory/shared/github-schemas';
-import { useEffect, useState } from 'react';
-import { fetchRateLimit } from '@/lib/api/github';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { refreshFromGitHub } from '@/features/actions';
+import { db } from '@/lib/db/schema';
+import { useSyncStatus } from '@/lib/sync/status';
+import { useEditorStatus } from '@/stores/editor-status';
+import { useSettingsStore } from '@/stores/settings';
+import { parseFileTabKey, useTabs } from '@/stores/tabs';
 import { Codicon } from '../ui/Codicon';
 import { Tooltip } from '../ui/Tooltip';
+import { visibilityOf } from '../ui/visibility';
 
-const itemClass = 'flex h-full items-center gap-1 px-2 hover:bg-statusbar-hover';
+const item = 'flex h-full items-center gap-1 px-2 whitespace-nowrap';
+const fmt = new Intl.NumberFormat('en-US');
 
-function formatApiUsage(core: RateLimitResponse['resources']['core']): string {
-  const fmt = new Intl.NumberFormat('en-US');
-  return `API ${fmt.format(core.remaining)}/${fmt.format(core.limit)}`;
+function SyncItem() {
+  const { phase, hydration, rate, saving, lastSyncedAt } = useSyncStatus();
+  let icon = 'check';
+  let text = 'Synced';
+  if (saving.length > 0) [icon, text] = ['sync', 'Saving…'];
+  else if (rate?.state === 'exhausted' || rate?.state === 'secondary')
+    [icon, text] = ['watch', 'Rate limited'];
+  else if (phase === 'offline') [icon, text] = ['cloud-offline', 'Offline'];
+  else if (phase === 'syncing') [icon, text] = ['sync', 'Syncing…'];
+  else if (phase === 'error') [icon, text] = ['error', 'Sync error'];
+  else if (phase === 'idle') [icon, text] = ['cloud', 'Starting…'];
+  const indexing = hydration.total > 0 && hydration.done < hydration.total;
+  const tooltip = `${lastSyncedAt ? `Last synced ${new Date(lastSyncedAt).toLocaleTimeString()}` : 'Not synced yet'}. Click to refresh from GitHub.`;
+  return (
+    <>
+      <Tooltip content={tooltip} side="top">
+        <button
+          type="button"
+          className={`${item} hover:bg-statusbar-hover`}
+          data-testid="sync-status"
+          onClick={() => void refreshFromGitHub()}
+        >
+          <Codicon
+            name={icon}
+            className={icon === 'sync' ? 'animate-spin motion-reduce:animate-none' : ''}
+          />
+          {text}
+        </button>
+      </Tooltip>
+      {indexing && (
+        <span className={item}>
+          Indexing {fmt.format(hydration.done)}/{fmt.format(hydration.total)}
+        </span>
+      )}
+    </>
+  );
 }
 
-export function StatusBar({ user }: { user: SessionUser }) {
-  const [core, setCore] = useState<RateLimitResponse['resources']['core'] | null>(null);
+function VisibilityItem() {
+  const activeKey = useTabs((s) => s.activeKey);
+  const active = activeKey ? parseFileTabKey(activeKey) : null;
+  const gist = useLiveQuery(
+    async () => (active ? ((await db.gists.get(active.gistId)) ?? null) : null),
+    [active?.gistId],
+  );
+  if (!gist) return null;
+  if (gist.localOnly) {
+    return (
+      <span className={item}>
+        <Codicon name="circle-large-outline" /> Not on GitHub yet
+      </span>
+    );
+  }
+  const visibility = visibilityOf(gist.public);
+  return (
+    <Tooltip content={visibility.description} side="top">
+      <button type="button" className={item} aria-label={visibility.description}>
+        <Codicon name={visibility.icon} />
+        {visibility.label}
+      </button>
+    </Tooltip>
+  );
+}
 
-  useEffect(() => {
-    // GET /rate_limit does not count against the primary limit (API_NOTES.md).
-    let cancelled = false;
-    fetchRateLimit()
-      .then((r) => {
-        if (!cancelled) setCore(r.resources.core);
-      })
-      .catch(() => {
-        // Usage is informational; the Phase 1 governor reports quota from every response.
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+function ApiUsageItem() {
+  const rate = useSyncStatus((s) => s.rate);
+  const show = useSettingsStore((s) => s.settings.showApiUsage);
+  if (!show || rate?.remaining == null || rate.limit == null) return null;
+  const reset = rate.resetAt ? new Date(rate.resetAt).toLocaleTimeString() : 'unknown';
+  return (
+    <Tooltip
+      content={`GitHub API quota resets at ${reset}. Revalidation uses free 304 responses.`}
+      side="top"
+    >
+      <button
+        type="button"
+        className={`${item} ${rate.state === 'low' ? 'font-semibold' : ''}`}
+        data-testid="api-usage"
+      >
+        API {fmt.format(rate.remaining)}/{fmt.format(rate.limit)}
+      </button>
+    </Tooltip>
+  );
+}
 
+export function StatusBar() {
+  const activeKey = useTabs((s) => s.activeKey);
+  const editor = useEditorStatus();
+  const fileOpen = activeKey?.startsWith('file:') && editor.languageName !== null;
   return (
     <footer
-      role="status"
       aria-label="Status bar"
       className="flex h-[22px] shrink-0 items-center justify-between bg-statusbar text-xs text-statusbar-fg"
     >
-      <div className="flex h-full items-center">
-        <span className={itemClass}>
-          <Codicon name="account" />
-          {user.login}
-        </span>
+      <div className="flex h-full min-w-0 items-center">
+        <SyncItem />
+        <VisibilityItem />
       </div>
       <div className="flex h-full items-center">
-        {core && (
-          <Tooltip
-            content={`GitHub API quota resets at ${new Date(core.reset * 1000).toLocaleTimeString()}`}
-            side="top"
-          >
-            <button type="button" className={itemClass}>
-              {formatApiUsage(core)}
-            </button>
-          </Tooltip>
+        {fileOpen && (
+          <>
+            <span className={item}>
+              Ln {editor.line}, Col {editor.column}
+            </span>
+            <span className={item}>
+              {editor.insertSpaces ? 'Spaces' : 'Tab Size'}: {editor.tabSize}
+            </span>
+            <span className={item}>{editor.languageName}</span>
+          </>
         )}
-        <span className={itemClass}>
+        <ApiUsageItem />
+        <span className={item}>
           <Codicon name="bell" label="No notifications" />
         </span>
       </div>

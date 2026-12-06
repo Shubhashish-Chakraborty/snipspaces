@@ -3,3 +3,7 @@ packages:
   - packages/*
 allowBuilds:
   esbuild: true
+overrides:
+  # monaco-editor declares dompurify 3.4.17 but imports its own vendored copy; the vulnerable
+  # SAFE_FOR_TEMPLATES mode is unused (DECISIONS.md D-039). Lift the unused npm copy to a patched release.
+  dompurify: '>=3.5.1'

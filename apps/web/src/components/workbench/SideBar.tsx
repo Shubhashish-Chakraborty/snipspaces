@@ -1,4 +1,4 @@
-import { PlaceholderExplorer } from '@/features/explorer/PlaceholderExplorer';
+import { ExplorerView } from '@/features/explorer/ExplorerView';
 import { useWorkbenchStore, type ViewId } from '@/stores/workbench';
 
 const TITLES: Record<ViewId, string> = {
@@ -17,19 +17,13 @@ export function SideBar() {
       <h2 className="flex h-[35px] shrink-0 items-center px-5 text-[11px] font-normal tracking-wide uppercase">
         {TITLES[activeView]}
       </h2>
-      {/* Focusable so keyboard users can scroll it (WCAG 2.1.1, axe scrollable-region-focusable). */}
-      <div
-        role="region"
-        aria-label={`${TITLES[activeView]} content`}
-        tabIndex={0}
-        className="min-h-0 flex-1 overflow-auto"
-      >
-        {activeView === 'explorer' && <PlaceholderExplorer />}
+      <div className="min-h-0 flex-1">
+        {activeView === 'explorer' && <ExplorerView />}
+        {activeView === 'favorites' && <ExplorerView starredOnly />}
         {activeView === 'search' && (
-          <p className="px-5 py-2 text-muted">Search across all your gists arrives in Phase 2.</p>
-        )}
-        {activeView === 'favorites' && (
-          <p className="px-5 py-2 text-muted">Starred gists appear here in Phase 1.</p>
+          <p className="px-5 py-2 text-muted">
+            Full-text search across all your gists arrives in Phase 2.
+          </p>
         )}
       </div>
     </aside>

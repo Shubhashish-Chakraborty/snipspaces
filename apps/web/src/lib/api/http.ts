@@ -51,18 +51,20 @@ export interface RequestOptions {
   signal?: AbortSignal;
 }
 
-export async function apiRequest(path: string, options: RequestOptions = {}): Promise<Response> {
+/** Sends a same-origin request. Resolves with any HTTP response; throws only on transport failure. */
+export async function apiFetch(path: string, options: RequestOptions = {}): Promise<Response> {
   const method = options.method ?? 'GET';
   const headers: Record<string, string> = { Accept: 'application/json', ...options.headers };
   if (method !== 'GET') headers[CSRF_HEADER] = CSRF_HEADER_VALUE;
   if (options.body !== undefined) headers['Content-Type'] = 'application/json';
 
-  let response: Response;
   try {
-    response = await fetch(path, {
+    return await fetch(path, {
       method,
       headers,
       credentials: 'same-origin',
+      // The client manages its own cache (IndexedDB + ETags); never let the HTTP cache answer.
+      cache: 'no-store',
       ...(options.body !== undefined ? { body: JSON.stringify(options.body) } : {}),
       ...(options.signal ? { signal: options.signal } : {}),
     });
@@ -70,12 +72,16 @@ export async function apiRequest(path: string, options: RequestOptions = {}): Pr
     if (error instanceof DOMException && error.name === 'AbortError') throw error;
     throw new NetworkError('Could not reach the Gistory server. Check your connection.');
   }
+}
 
+/** Like apiFetch, but turns every non-2xx/304 response into a typed ApiError. */
+export async function apiRequest(path: string, options: RequestOptions = {}): Promise<Response> {
+  const response = await apiFetch(path, options);
   if (response.ok || response.status === 304) return response;
   throw await toApiError(response);
 }
 
-async function toApiError(response: Response): Promise<ApiError> {
+export async function toApiError(response: Response): Promise<ApiError> {
   const retryAfter = Number(response.headers.get('retry-after'));
   const retryAfterSeconds = Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter : null;
   let body: unknown = null;

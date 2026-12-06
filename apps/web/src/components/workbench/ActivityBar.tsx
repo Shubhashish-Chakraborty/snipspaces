@@ -2,6 +2,7 @@ import type { SessionUser } from '@gistory/shared/api-types';
 import { DropdownMenu } from 'radix-ui';
 import { useRef, type KeyboardEvent } from 'react';
 import { useSessionStore } from '@/stores/session';
+import { useTabs } from '@/stores/tabs';
 import { useThemeStore } from '@/stores/theme';
 import { useWorkbenchStore, type ViewId } from '@/stores/workbench';
 import { Codicon } from '../ui/Codicon';
@@ -139,6 +140,12 @@ export function ActivityBar({ user }: { user: SessionUser }) {
               sideOffset={4}
               className={menuContentClass}
             >
+              <DropdownMenu.Item
+                className={menuItemClass}
+                onSelect={() => useTabs.getState().openSpecial('settings')}
+              >
+                Settings
+              </DropdownMenu.Item>
               <DropdownMenu.Item className={menuItemClass} onSelect={toggle}>
                 {theme === 'dark' ? 'Switch to Light Theme' : 'Switch to Dark Theme'}
               </DropdownMenu.Item>
