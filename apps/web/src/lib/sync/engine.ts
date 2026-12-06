@@ -99,6 +99,8 @@ function toGistRecord(
   };
 }
 
+export type SaveResult = 'saved' | 'unchanged' | { createdId: string };
+
 interface Listener {
   gistReplaced?: (from: string, to: string) => void;
   gistRemoved?: (id: string) => void;
@@ -120,6 +122,10 @@ export class SyncEngine {
   #lastSyncStart = 0;
   #detach: (() => void) | null = null;
   #background: Promise<void> = Promise.resolve();
+  /** The last save queued per gist, so saves of one gist never overlap. */
+  #saves = new Map<string, Promise<unknown>>();
+  /** Gist ids that were replaced (local gist created, deleted gist kept as a local draft). */
+  #replacedIds = new Map<string, string>();
 
   constructor(db: GistoryDB, client: GitHubClient, options: { now?: () => number } = {}) {
     this.db = db;
@@ -492,7 +498,9 @@ export class SyncEngine {
   // ---------------------------------------------------------------- drafts
 
   /** Called (debounced) on every edit. Removes the draft when content matches the saved version. */
-  async saveDraft(gistId: string, filename: string, content: string): Promise<void> {
+  async saveDraft(id: string, filename: string, content: string): Promise<void> {
+    // An editor may still be flushing under the old id just after the gist got its real one.
+    const gistId = this.#currentId(id);
     await this.db.transaction('rw', [this.db.gists, this.db.files, this.db.drafts], async () => {
       const existing = await this.db.drafts.get([gistId, filename]);
       const file = await this.db.files.get([gistId, filename]);
@@ -542,10 +550,20 @@ export class SyncEngine {
    * Saves every draft of a gist in one PATCH (or creates the gist if it only exists locally).
    * `force` skips conflict detection (the user chose "Overwrite").
    */
-  saveGist(
-    gistId: string,
-    options: { force?: boolean } = {},
-  ): Promise<'saved' | 'unchanged' | { createdId: string }> {
+  saveGist(gistId: string, options: { force?: boolean } = {}): Promise<SaveResult> {
+    // A second trigger (autosave plus Ctrl+S, context menu) waits for the first, then saves only
+    // what is still unsaved. Overlapping saves could create the same new gist twice.
+    const previous = this.#saves.get(gistId) ?? Promise.resolve();
+    const run = previous
+      .catch(() => undefined) // the earlier caller handles its own failure
+      .then(() => this.#saveNow(this.#currentId(gistId), options));
+    this.#saves.set(gistId, run);
+    return run.finally(() => {
+      if (this.#saves.get(gistId) === run) this.#saves.delete(gistId);
+    });
+  }
+
+  #saveNow(gistId: string, options: { force?: boolean }): Promise<SaveResult> {
     return this.#withSaving(gistId, async () => {
       const gist = await this.db.gists.get(gistId);
       if (!gist) throw new ValidationError('This gist is no longer available.');
@@ -620,9 +638,21 @@ export class SyncEngine {
     });
     const written = Object.fromEntries(drafts.map((d) => [d.filename, d.content]));
     await this.db.transaction('rw', [this.db.gists, this.db.files, this.db.drafts], async () => {
-      await this.db.gists.delete(gist.id);
-      await this.db.drafts.where('gistId').equals(gist.id).delete();
       await this.#upsertDetail(detail, null, written);
+      // Text typed while the request was in flight stays as a draft of the new gist.
+      const current = await this.db.drafts.where('gistId').equals(gist.id).toArray();
+      for (const draft of current) {
+        if (written[draft.filename] === draft.content) continue;
+        const moved: DraftRecord = {
+          ...draft,
+          gistId: detail.id,
+          baseUpdatedAt: detail.updated_at,
+        };
+        if (written[draft.filename] !== undefined) delete moved.isNew;
+        await this.db.drafts.put(moved);
+      }
+      await this.db.drafts.where('gistId').equals(gist.id).delete();
+      await this.db.gists.delete(gist.id);
     });
     this.#emitReplaced(gist.id, detail.id);
     return { createdId: detail.id };
@@ -818,7 +848,14 @@ export class SyncEngine {
     return id;
   }
 
+  #currentId(gistId: string): string {
+    let id = gistId;
+    for (let next = this.#replacedIds.get(id); next; next = this.#replacedIds.get(id)) id = next;
+    return id;
+  }
+
   #emitReplaced(from: string, to: string): void {
+    this.#replacedIds.set(from, to);
     this.#listeners.forEach((l) => l.gistReplaced?.(from, to));
   }
 

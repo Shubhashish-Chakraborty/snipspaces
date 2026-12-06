@@ -264,3 +264,15 @@ so a multi-file edit creates one revision. Writes are spaced at least 1 s apart 
 Each list page's ETag is stored with the ids it contained. A full reconcile (manual refresh, or every 6 h)
 revalidates every page; pages that answer 304 (free) reuse their stored ids, so a reconcile of an unchanged
 library costs no quota at all.
+
+## D-043 One owner per shortcut, one save per gist at a time (bug found by CI)
+
+Ctrl/Cmd+S was registered twice, globally and inside Monaco, so one key press saved twice. For a new gist that
+created **two gists on GitHub**. Local e2e missed it because Playwright's `devices['Desktop Chrome']` fakes a
+Windows user agent on every host: on a Mac, Monaco bound Ctrl+S while the test pressed Cmd+S. CI (Linux) caught it.
+
+- `features/shortcuts.ts` is the only handler of global shortcuts; it stops propagation and ignores key repeat.
+- The engine runs saves of one gist one after another, so no other double trigger (autosave plus Ctrl+S,
+  context menu) can create or patch twice.
+- Text typed while a new gist is being created moves to the new gist (it used to be discarded).
+- E2E no longer uses a device preset, so the browser reports the real operating system.

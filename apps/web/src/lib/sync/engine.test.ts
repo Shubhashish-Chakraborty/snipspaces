@@ -424,6 +424,51 @@ describe('local gists', () => {
   });
 });
 
+describe('overlapping saves of one gist (double trigger, autosave + Ctrl+S)', () => {
+  it('creates a new gist only once', async () => {
+    const localId = await engine.createLocalGist({
+      description: 'Once',
+      filename: 'a.md',
+      public: false,
+    });
+    await engine.saveDraft(localId, 'a.md', 'content');
+    const results = await Promise.all([engine.saveGist(localId), engine.saveGist(localId)]);
+    expect(github.calls.filter((c) => c === 'create')).toHaveLength(1);
+    expect(results).toEqual([{ createdId: 'new0' }, 'unchanged']);
+  });
+
+  it('patches an existing gist only once, without a false conflict', async () => {
+    seed();
+    await engine.syncList();
+    await engine.hydrate();
+    await engine.saveDraft('aaa2', 'retry.ts', 'changed');
+    github.calls = [];
+    const results = await Promise.all([engine.saveGist('aaa2'), engine.saveGist('aaa2')]);
+    expect(results).toEqual(['saved', 'unchanged']);
+    expect(github.calls).toEqual(['get:aaa2', 'patch:aaa2:retry.ts']);
+  });
+
+  it('keeps text typed while the gist is still being created', async () => {
+    const localId = await engine.createLocalGist({
+      description: 'Typing',
+      filename: 'a.md',
+      public: false,
+    });
+    await engine.saveDraft(localId, 'a.md', 'first');
+    const create = github.createGist;
+    github.createGist = async (body) => {
+      await engine.saveDraft(localId, 'a.md', 'first and more');
+      return create(body);
+    };
+    await engine.saveGist(localId);
+    expect(github.gists.get('new0')?.files['a.md']).toBe('first');
+    expect((await db.drafts.get(['new0', 'a.md']))?.content).toBe('first and more');
+    // An editor still flushing under the old id writes to the new gist, not into the void.
+    await engine.saveDraft(localId, 'a.md', 'typed late');
+    expect((await db.drafts.get(['new0', 'a.md']))?.content).toBe('typed late');
+  });
+});
+
 describe('file and gist operations', () => {
   beforeEach(async () => {
     seed();

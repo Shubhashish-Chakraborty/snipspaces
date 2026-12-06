@@ -234,6 +234,11 @@ test('creates a secret gist from the New Gist dialog', async ({ page, cspViolati
   await appendText(page, '# Hello');
   await page.keyboard.press('ControlOrMeta+S');
   await expect(page.getByText('Gist created on GitHub.')).toBeVisible();
+  // One key press creates exactly one gist (a double-handled shortcut once created two).
+  const listed = (await (
+    await page.request.get('/api/github/gists?per_page=100')
+  ).json()) as ListedGist[];
+  expect(listed.filter((g) => g.description?.includes('Hello from e2e'))).toHaveLength(1);
   await page.getByRole('searchbox', { name: 'Filter gists' }).fill('Hello from e2e');
   const row = page.getByRole('treeitem', { name: /Hello from e2e/ });
   await expect(row).toBeVisible();

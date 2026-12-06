@@ -1,4 +1,4 @@
-import { defineConfig, devices } from '@playwright/test';
+import { defineConfig } from '@playwright/test';
 
 const PORT = 4173;
 export const E2E_ORIGIN = `http://localhost:${PORT}`;
@@ -22,7 +22,9 @@ export default defineConfig({
   projects: [
     {
       name: 'chromium',
-      use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } },
+      // No `devices[...]` preset: it fakes a Windows user agent on every host. Monaco picks Ctrl or
+      // Cmd from the user agent, so a faked one hides keyboard bugs that real browsers have.
+      use: { browserName: 'chromium', viewport: { width: 1440, height: 900 } },
     },
   ],
   webServer: {

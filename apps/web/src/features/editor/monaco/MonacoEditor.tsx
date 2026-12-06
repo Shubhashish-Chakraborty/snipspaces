@@ -46,7 +46,6 @@ export interface MonacoEditorProps {
   theme: 'dark' | 'light';
   settings: Settings;
   onChange: (value: string) => void;
-  onSave: () => void;
   onBlur: () => void;
 }
 
@@ -83,9 +82,6 @@ export default function MonacoEditor(props: MonacoEditorProps) {
       }),
       editor.onDidBlurEditorText(() => callbacks.current.onBlur()),
     ];
-    editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, () =>
-      callbacks.current.onSave(),
-    );
     return () => {
       const model = editor.getModel();
       if (model) viewStates.set(callbacks.current.modelKey, editor.saveViewState());

@@ -1,6 +1,8 @@
 /**
- * Global keyboard shortcuts. Browsers reserve Ctrl/Cmd+W/T/N, so tab and gist commands use Alt
- * (matched on `event.code`, because Alt+letter produces special characters on macOS).
+ * Global keyboard shortcuts. This is their only handler: do not register the same keys again inside
+ * Monaco, or one press runs the command twice.
+ * Browsers reserve Ctrl/Cmd+W/T/N, so tab and gist commands use Alt (matched on `event.code`,
+ * because Alt+letter produces special characters on macOS).
  * The full cross-browser verification is a Phase 3 task (docs/KEYBINDINGS.md).
  */
 import { useEffect } from 'react';
@@ -24,21 +26,27 @@ export function useGlobalShortcuts(): void {
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       const primary = isMac ? event.metaKey : event.ctrlKey;
+      let run: () => void;
       if (primary && !event.altKey && !event.shiftKey && event.code === 'KeyS') {
-        event.preventDefault(); // never show the browser's "Save page" dialog
-        void saveActive();
+        run = () => void saveActive();
       } else if (primary && !event.altKey && !event.shiftKey && event.code === 'KeyB') {
-        event.preventDefault();
-        const { sidebarVisible, setSidebarVisible } = useWorkbenchStore.getState();
-        setSidebarVisible(!sidebarVisible);
+        run = () => {
+          const { sidebarVisible, setSidebarVisible } = useWorkbenchStore.getState();
+          setSidebarVisible(!sidebarVisible);
+        };
       } else if (event.altKey && !primary && !event.shiftKey && event.code === 'KeyW') {
-        event.preventDefault();
-        const { activeKey, close } = useTabs.getState();
-        if (activeKey) close(activeKey);
+        run = () => {
+          const { activeKey, close } = useTabs.getState();
+          if (activeKey) close(activeKey);
+        };
       } else if (event.altKey && !primary && !event.shiftKey && event.code === 'KeyN') {
-        event.preventDefault();
-        void newGist();
+        run = () => void newGist();
+      } else {
+        return;
       }
+      event.preventDefault(); // e.g. never show the browser's "Save page" dialog
+      event.stopPropagation(); // the editor must not act on the same key press
+      if (!event.repeat) run(); // holding the keys down runs it once
     };
     window.addEventListener('keydown', onKeyDown, { capture: true });
     return () => window.removeEventListener('keydown', onKeyDown, { capture: true });

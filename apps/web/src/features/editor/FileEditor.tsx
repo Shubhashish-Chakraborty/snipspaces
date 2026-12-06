@@ -218,7 +218,6 @@ export function FileEditor({
               theme={theme}
               settings={settings}
               onChange={onChange}
-              onSave={() => void actions.saveGist(gistId)}
               onBlur={onBlur}
             />
           </Suspense>
