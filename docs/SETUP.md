@@ -25,7 +25,8 @@ restarts on every code change). To stay signed in, create `.env` (step 3) with j
 
 1. GitHub → **Settings** → **Developer settings** → **OAuth Apps** → **New OAuth App**.
 2. Fill in (form as of December 2026):
-   - **Application name:** `Gistory (dev)`
+   - **Application name:** `Local Gistory (dev)`. GitHub rejects names that begin with "Gist" or "GitHub"
+     (see DECISIONS.md D-029).
    - **Homepage URL:** `http://localhost:5173`
    - **Redirect URIs → Redirect URI:** `http://localhost:5173/api/auth/callback` (exact: `http`, port `5173`,
      no trailing slash). The older form called this field "Authorization callback URL".

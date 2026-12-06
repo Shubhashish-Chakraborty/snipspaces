@@ -173,3 +173,17 @@ external requests.
 ## D-028 Script name `check:licenses`
 
 `pnpm licenses` is a built-in pnpm command, so the policy script is `pnpm check:licenses`.
+
+## D-029 GitHub rejects OAuth App names starting with "Gist" (open brand question)
+
+Registering the OAuth App as `Gistory (dev)` fails with "Name should not begin with 'GitHub' or 'Gist'" (observed
+2026-12-06). The dev app is registered as `Local Gistory (dev)`; nothing in the code depends on the app name.
+Consequences for the brand, **to be decided by the human before public launch (Phase 3)**:
+
+- The production OAuth App cannot be named "Gistory", so GitHub's consent screen will show a different name than
+  the product, which can look untrustworthy.
+- The rule suggests GitHub may object to third-party names that start with its product names. Whether "Gist" is a
+  protected mark is unverified; check GitHub's trademark policy or get legal advice.
+  Options: keep Gistory with a differently named OAuth App (e.g. "The Gistory App"), or rename the product to a name
+  without "Gist"/"GitHub". Renaming is a find-and-replace today (UI copy, docs, User-Agent, cookie names) and gets
+  more expensive later.
