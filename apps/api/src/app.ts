@@ -38,9 +38,10 @@ export interface AppDependencies {
 }
 
 const DEFAULT_LIMITS = {
-  // Generous: hydration fetches raw files at concurrency 4. These stop floods, not normal use.
-  ip: { capacity: 300, refillPerSecond: 30 },
-  session: { capacity: 300, refillPerSecond: 30 },
+  // These stop floods, not normal use: the client paces raw hydration to <= 20 requests/s and
+  // sends REST calls one at a time.
+  ip: { capacity: 600, refillPerSecond: 60 },
+  session: { capacity: 600, refillPerSecond: 60 },
 };
 
 export async function createApp(deps: AppDependencies): Promise<Hono<AppEnv>> {

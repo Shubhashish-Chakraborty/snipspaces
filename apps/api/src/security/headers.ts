@@ -1,14 +1,20 @@
 import type { MiddlewareHandler } from 'hono';
 
 /**
- * Strict CSP. No inline scripts or styles, no third-party origins except GitHub avatars.
- * `worker-src blob:` is for Monaco/search workers. If Monaco (Phase 1) truly needs inline styles,
- * the exception will be added here with the reason, after testing in a real browser.
+ * Strict CSP. Scripts: same origin only, no inline scripts, no eval. No third-party origins except
+ * GitHub avatars.
+ *
+ * Styles allow 'unsafe-inline' because Monaco requires it (verified in a real browser: 210
+ * violations with `style-src 'self'`). Monaco injects <style> elements and renders every line as
+ * HTML with style="" attributes, and it has no nonce support. A per-request nonce would not cover
+ * those attributes and is incompatible with the offline shell cache planned for Phase 3.
+ * Inline styles cannot execute code; script injection stays blocked (DECISIONS.md D-030).
+ * `worker-src blob:` is for the editor and search workers.
  */
 export const CONTENT_SECURITY_POLICY = [
   "default-src 'self'",
   "script-src 'self'",
-  "style-src 'self'",
+  "style-src 'self' 'unsafe-inline'",
   "img-src 'self' https://avatars.githubusercontent.com data:",
   "font-src 'self'",
   "connect-src 'self'",

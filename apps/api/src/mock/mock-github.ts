@@ -55,6 +55,8 @@ export interface MockStats {
   maxConcurrent: number;
   concurrentViolations: number;
   writePacingViolations: number;
+  /** Conditional GETs answered with 304 (free for the client's quota). */
+  notModified: number;
   rateLimitRemaining: number;
 }
 
@@ -148,6 +150,7 @@ export async function createMockGitHub(options: MockGitHubOptions): Promise<Mock
     maxConcurrent: 0,
     concurrentViolations: 0,
     writePacingViolations: 0,
+    notModified: 0,
   };
   let lastWriteAt = 0;
   let rate = { remaining: RATE_LIMIT, resetAt: now() + RATE_WINDOW_MS };
@@ -164,6 +167,7 @@ export async function createMockGitHub(options: MockGitHubOptions): Promise<Mock
       maxConcurrent: 0,
       concurrentViolations: 0,
       writePacingViolations: 0,
+      notModified: 0,
     });
     lastWriteAt = 0;
     rate = { remaining: RATE_LIMIT, resetAt: now() + RATE_WINDOW_MS };
@@ -407,6 +411,7 @@ export async function createMockGitHub(options: MockGitHubOptions): Promise<Mock
       res.headers.set('etag', etag);
       if (c.req.header('if-none-match') === etag) {
         // Authorized 304s are free.
+        counters.notModified++;
         const notModified = new Response(null, { status: 304, headers: { etag } });
         setRateHeaders(notModified);
         c.res = notModified;
@@ -782,6 +787,7 @@ export async function createMockGitHub(options: MockGitHubOptions): Promise<Mock
       maxConcurrent: counters.maxConcurrent,
       concurrentViolations: counters.concurrentViolations,
       writePacingViolations: counters.writePacingViolations,
+      notModified: counters.notModified,
       rateLimitRemaining: rate.remaining,
     };
   }

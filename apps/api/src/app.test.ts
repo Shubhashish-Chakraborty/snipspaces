@@ -18,8 +18,10 @@ describe('security headers and basics', () => {
     expect(csp).toContain("default-src 'self'");
     expect(csp).toContain("frame-ancestors 'none'");
     expect(csp).toContain("connect-src 'self'");
-    expect(csp).not.toContain('unsafe-inline');
+    expect(csp).toContain("script-src 'self';");
     expect(csp).not.toContain('unsafe-eval');
+    // Only styles may be inline (Monaco, D-030); never scripts.
+    expect(/script-src[^;]*/.exec(csp)?.[0]).toBe("script-src 'self'");
     expect(res.headers.get('X-Content-Type-Options')).toBe('nosniff');
     expect(res.headers.get('Referrer-Policy')).toBe('strict-origin-when-cross-origin');
     expect(res.headers.get('Strict-Transport-Security')).toBeNull(); // production only
