@@ -62,6 +62,8 @@ export default defineConfig(
     rules: {
       // Scrollable regions must be keyboard-focusable (WCAG 2.1.1), so allow tabIndex on them.
       'jsx-a11y/no-noninteractive-tabindex': ['error', { roles: ['tabpanel', 'region'] }],
+      // Labels wrap their control and descriptive text a few elements deep.
+      'jsx-a11y/label-has-associated-control': ['error', { depth: 4 }],
     },
   },
   {
@@ -70,6 +72,8 @@ export default defineConfig(
       // Tests assert on loosely typed JSON and use non-null assertions on fixtures they just built.
       '@typescript-eslint/no-non-null-assertion': 'off',
       '@typescript-eslint/no-unsafe-member-access': 'off',
+      // Test doubles implement async interfaces with synchronous bodies.
+      '@typescript-eslint/require-await': 'off',
     },
   },
   prettier,

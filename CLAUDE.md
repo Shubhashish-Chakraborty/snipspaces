@@ -78,7 +78,8 @@ docs/             ARCHITECTURE.md, API_NOTES.md, SETUP.md, DEPLOY.md, KEYBINDING
 - Formatting: Prettier. Lint: ESLint with typescript-eslint, react-hooks, jsx-a11y. Zero warnings policy.
 - `apps/api` and `packages/shared` run as TypeScript directly under Node in dev: use explicit `.ts` extensions on relative imports and erasable-only syntax (no enums, no parameter properties).
 - Function members of interfaces use property syntax (`load: () => Promise<void>`), not method syntax (lint: unbound-method).
-- Never loosen the CSP to make something work. E2E fails on any CSP violation; find a CSP-compatible approach and record it in `docs/DECISIONS.md` (see D-021, D-024).
+- Do not loosen the CSP to make something work. E2E fails on any CSP violation; find a CSP-compatible approach and record it in `docs/DECISIONS.md` (see D-021, D-024). The only exception is the one the spec allows: inline styles, because Monaco requires them (verified, D-030). Scripts stay `'self'` with no inline code and no eval.
+- Never import `apps/web/src/features/editor/monaco/*` from eagerly loaded code: it would pull Monaco (about 1 MB gzip) into the main bundle. Load it only through `React.lazy` (D-038).
 - Dependencies: justify each new one in the PR description or commit body. Prefer fewer, well-maintained packages. Pin via lockfile, use `pnpm audit` in CI.
 
 ## Testing

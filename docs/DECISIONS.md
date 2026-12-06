@@ -187,3 +187,80 @@ Consequences for the brand, **to be decided by the human before public launch (P
   Options: keep Gistory with a differently named OAuth App (e.g. "The Gistory App"), or rename the product to a name
   without "Gist"/"GitHub". Renaming is a find-and-replace today (UI copy, docs, User-Agent, cookie names) and gets
   more expensive later.
+
+## D-030 Inline styles are allowed for Monaco (spec-sanctioned CSP exception)
+
+Verified in a real browser: with `style-src 'self'`, opening one file produced 210 CSP violations. Monaco
+injects `<style>` elements and renders every line as HTML with `style=""` attributes, and it has no nonce
+support. The spec allows inline styles "only if Monaco/Tailwind truly require it", so the CSP now has
+`style-src 'self' 'unsafe-inline'`. A per-request nonce was rejected: it cannot cover the `style=""` attributes
+Monaco renders, and a cached offline shell (Phase 3 PWA) would serve a stale nonce. Inline styles cannot run
+code. Scripts stay `script-src 'self'` with no inline scripts and no eval, and tests assert that.
+
+## D-031 Favorites shows your own starred gists
+
+`GET /gists/starred` also returns other people's gists. v0.1 only flags and shows your own; showing others'
+gists needs read-only handling everywhere (no save, no rename) and is deferred.
+
+## D-032 New gists and new files stay local until saved
+
+GitHub rejects empty file content (assumption, API_NOTES.md), so "New Gist" creates a local-only gist
+(`local-…` id) with an empty draft file; the first save with content creates it on GitHub and every open tab
+is remapped to the real id. A gist deleted on GitHub while you have drafts shows "Deleted on GitHub" with
+"Keep as Local Draft" (becomes a new local gist) or "Discard".
+
+## D-033 Settings and UI state live in localStorage
+
+Settings, theme, explorer expansion and panel sizes are small, synchronous to read (no flash on first paint)
+and per-device. Synced data, drafts and open tabs stay in IndexedDB as the spec requires.
+
+## D-034 Modals use the native `<dialog>` element
+
+It gives focus trapping, Escape handling and the top layer without a library, and injects no styles.
+
+## D-035 Raw hydration is paced; server flood limits got headroom
+
+E2E showed hydration (about 300 raw files) exhausting the server's per-IP bucket (300 burst, 30/s); the
+resulting 429s paused the raw queue for 30 s, and a file being opened waited behind the pause. The raw queue
+now starts at most one request per 50 ms (≤ 20/s, concurrency 4) and the server limits are 600 burst / 60 s⁻¹.
+Opening a file jumps the raw queue ("urgent").
+
+## D-036 The explorer tree uses aria-activedescendant
+
+With virtualization, rows outside the viewport do not exist, so roving tabindex would lose focus. The tree
+element keeps focus and points `aria-activedescendant` at the active row, which is scrolled into view.
+
+## D-037 Component tests replace the virtualizer
+
+jsdom has no layout, so TanStack Virtual measures a 0 px viewport and renders nothing. The test setup swaps in
+a stand-in that renders every row; real virtualization is covered by the Playwright suite.
+
+## D-038 Monaco is one lazy chunk; languages and workers load on demand
+
+The editor chunk (`MonacoEditor-*.js`, 4.1 MB / 1.04 MB gzip) loads only when a file opens. Language
+grammars register lazily (a grammar loads when a file of that language opens). Bundled workers: editor, JSON,
+CSS, HTML, TypeScript (the TS worker is 7 MB uncompressed and only loads for .ts/.js files). Trimming the
+feature set is part of the Phase 3 performance pass. Eager code must never import `features/editor/monaco/*`.
+
+## D-039 DOMPurify override
+
+`pnpm audit` flags `dompurify < 3.5.0` (GHSA-hrxw-jjj6-2g2j, GHSA-qm7q-q8h9-jg8q), declared by
+`monaco-editor`. Monaco imports its own vendored copy (`esm/vs/base/browser/dompurify`, 3.4.17) and never uses
+the affected `SAFE_FOR_TEMPLATES` mode, so Gistory is not exposed. A pnpm override lifts the unused npm copy to
+`>=3.5.1` so the CI audit stays meaningful. Revisit when Monaco updates its vendored copy.
+
+## D-040 Phase 1 conflict flow is a dialog
+
+On save, a conditional `GET /gists/{id}` (free 304 when unchanged) detects remote changes; the dialog offers
+Keep Mine (overwrite), Take Theirs (discard drafts) or Cancel. The side-by-side diff editor is Phase 2.
+
+## D-041 One save = one PATCH = one revision
+
+Saving sends every changed file of the gist (drafts that differ from the cached content) in a single PATCH,
+so a multi-file edit creates one revision. Writes are spaced at least 1 s apart by the governor.
+
+## D-042 Full reconcile reuses cached page ids
+
+Each list page's ETag is stored with the ids it contained. A full reconcile (manual refresh, or every 6 h)
+revalidates every page; pages that answer 304 (free) reuse their stored ids, so a reconcile of an unchanged
+library costs no quota at all.

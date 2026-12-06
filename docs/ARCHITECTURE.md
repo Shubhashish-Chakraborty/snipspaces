@@ -59,14 +59,20 @@ flowchart LR
 
 ### apps/web
 
-| Area                     | Responsibility                                                                                 |
-| ------------------------ | ---------------------------------------------------------------------------------------------- |
-| `lib/api/*`              | The only code that calls `fetch`. Adds CSRF header, maps responses to typed errors.            |
-| `lib/sync/*` (Phase 1)   | Sync engine and rate-limit governor (the only global mutable singletons). Writes to IndexedDB. |
-| `lib/db/*` (Phase 1)     | Dexie schema and queries.                                                                      |
-| `stores/*`               | Zustand UI state (theme, layout, session view state).                                          |
-| `components/workbench/*` | Activity bar, side bar, editor area, tabs, status bar.                                         |
-| `features/*`             | Explorer, search, timeline, palette, settings (by phase).                                      |
+| Area                        | Responsibility                                                                                    |
+| --------------------------- | ------------------------------------------------------------------------------------------------- |
+| `lib/api/*`                 | The only code that calls `fetch`. Adds CSRF header, maps responses to typed errors.               |
+| `lib/sync/governor.ts`      | Serial REST queue with priorities, rate-limit snapshot, pauses and back-off, write spacing.       |
+| `lib/sync/raw-queue.ts`     | Raw content queue: concurrency 4, ≤ 20 starts/s, back-off on 429, urgent lane for opened files.   |
+| `lib/sync/github-client.ts` | Typed, zod-validated GitHub operations over the two queues.                                       |
+| `lib/sync/engine.ts`        | Revalidation, reconciliation, hydration, drafts and every write. Only writer of synced data.      |
+| `lib/sync/instance.ts`      | The singletons (governor, raw queue, client, engine).                                             |
+| `lib/db/schema.ts`          | Dexie schema: gists, files, drafts, revisions, pendingWrites, meta.                               |
+| `stores/*`                  | Zustand UI state: theme, settings, tabs (persisted to IndexedDB), dialogs, toasts, editor status. |
+| `components/workbench/*`    | Activity bar, side bar, banners, status bar, workbench layout.                                    |
+| `features/explorer/*`       | Pure tree model (folders from descriptions) and the virtualized ARIA tree.                        |
+| `features/editor/*`         | Tab strip, file editor (drafts, autosave), lazy Monaco chunk (`monaco/*`).                        |
+| `features/actions.ts`       | User actions: engine calls wrapped with dialogs, toasts and tab updates.                          |
 
 ### packages/shared
 
