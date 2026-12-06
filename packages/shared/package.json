@@ -1,0 +1,18 @@
+{
+  "name": "@gistory/shared",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./github-schemas": "./src/github-schemas.ts",
+    "./api-types": "./src/api-types.ts",
+    "./raw-url": "./src/raw-url.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "build": "echo \"@gistory/shared is consumed as source; nothing to build\""
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  }
+}
