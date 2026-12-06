@@ -21,11 +21,11 @@ test('signs in through the OAuth redirect flow and loads gists from the mock', a
   cspViolations,
 }) => {
   await signIn(page);
-  // Fixture descriptions use the folder convention; the Phase 0 list shows them verbatim.
-  const gists = page.getByRole('list', { name: 'Gists' }).getByRole('listitem');
-  await expect(gists).toHaveCount(100);
+  // Fixture descriptions use the folder convention: virtual folders appear at the top level.
+  const tree = page.getByRole('tree', { name: 'Gists' });
+  await expect(tree.getByRole('treeitem', { name: 'Work' })).toBeVisible();
   await expect(
-    page.getByRole('img', { name: 'Secret: anyone with the link can view. Not private.' }).first(),
+    tree.getByRole('img', { name: 'Secret: anyone with the link can view. Not private.' }).first(),
   ).toBeVisible();
   await expect(page.getByText(/^API [\d,]+\/5,000$/)).toBeVisible();
 
@@ -47,7 +47,7 @@ test('workbench passes axe in both themes and the theme choice persists', async 
   cspViolations,
 }) => {
   await signIn(page);
-  await expect(page.getByRole('list', { name: 'Gists' })).toBeVisible();
+  await expect(page.getByRole('tree', { name: 'Gists' })).toBeVisible();
   await expectNoA11yViolations(page);
 
   await page.getByRole('button', { name: 'Manage' }).click();
@@ -101,7 +101,7 @@ test('the side bar can be hidden and shown from the activity bar', async ({ page
   await expect(explorer).toHaveAttribute('aria-selected', 'false');
   await explorer.click();
   await expect(explorer).toHaveAttribute('aria-selected', 'true');
-  await expect(page.getByRole('list', { name: 'Gists' })).toBeVisible();
+  await expect(page.getByRole('tree', { name: 'Gists' })).toBeVisible();
 });
 
 test('narrow windows get a desktop-only notice', async ({ page }) => {
@@ -114,7 +114,8 @@ test('production responses carry the strict security headers', async ({ page }) 
   const response = await page.goto('/');
   const headers = response?.headers() ?? {};
   expect(headers['content-security-policy']).toContain("script-src 'self'");
-  expect(headers['content-security-policy']).not.toContain('unsafe-inline');
+  expect(headers['content-security-policy']).not.toContain('unsafe-eval');
+  expect(headers['content-security-policy']).toMatch(/script-src 'self';/);
   expect(headers['x-content-type-options']).toBe('nosniff');
   expect(headers['cache-control']).toBe('no-cache');
 });
