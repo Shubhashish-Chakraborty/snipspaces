@@ -43,30 +43,30 @@ flowchart LR
 
 ### apps/api
 
-| Module | Responsibility |
-|---|---|
-| `env.ts` | zod-validated configuration. Fails fast with readable messages. Refuses `MOCK_GITHUB=true` in production. |
-| `crypto/cookie-crypto.ts` | AES-256-GCM sealing with Web Crypto. Keys derived from `SESSION_SECRET` with HKDF-SHA256, one key per purpose (session, oauth). Accepts `SESSION_SECRET_PREVIOUS` for rotation. |
-| `auth/*` | OAuth web flow with PKCE (S256), token exchange, refresh (serialized per session by an in-memory lock), revoke, session endpoint. |
-| `github/allowlist.ts` | Method + strict-regex route allowlist and query-parameter allowlist. Everything else is 404. |
-| `github/proxy.ts` | Forwards allowlisted calls with the bearer token, fixed `Accept`/`X-GitHub-Api-Version`/`User-Agent`; passes conditional headers in and cache/rate-limit headers out; 15 s timeout. |
-| `github/raw.ts` | Fetches `gist.githubusercontent.com` content after strict URL validation (`packages/shared/raw-url`). No token, no REST quota. |
-| `security/*` | CSP and security headers, CSRF (header + Origin), token-bucket limiter (per IP and per session). |
-| `logger.ts` | pino with redaction of tokens, cookies, auth headers and bodies. Request ids on every line. |
-| `upstream.ts` | `UpstreamFetch = (req: Request) => Promise<Response>`. Real mode is global `fetch`; mock mode routes the request to the in-process fake GitHub (`mock/*`). Handlers never know which one they use. |
-| `app.ts` | Builds the Hono app from config + dependencies. Web-standard only (portable to Workers). |
-| `server.ts` | Node adapter: env loading, static files, client IP, listen. The only Node-specific file. |
+| Module                    | Responsibility                                                                                                                                                                                     |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `env.ts`                  | zod-validated configuration. Fails fast with readable messages. Refuses `MOCK_GITHUB=true` in production.                                                                                          |
+| `crypto/cookie-crypto.ts` | AES-256-GCM sealing with Web Crypto. Keys derived from `SESSION_SECRET` with HKDF-SHA256, one key per purpose (session, oauth). Accepts `SESSION_SECRET_PREVIOUS` for rotation.                    |
+| `auth/*`                  | OAuth web flow with PKCE (S256), token exchange, refresh (serialized per session by an in-memory lock), revoke, session endpoint.                                                                  |
+| `github/allowlist.ts`     | Method + strict-regex route allowlist and query-parameter allowlist. Everything else is 404.                                                                                                       |
+| `github/proxy.ts`         | Forwards allowlisted calls with the bearer token, fixed `Accept`/`X-GitHub-Api-Version`/`User-Agent`; passes conditional headers in and cache/rate-limit headers out; 15 s timeout.                |
+| `github/raw.ts`           | Fetches `gist.githubusercontent.com` content after strict URL validation (`packages/shared/raw-url`). No token, no REST quota.                                                                     |
+| `security/*`              | CSP and security headers, CSRF (header + Origin), token-bucket limiter (per IP and per session).                                                                                                   |
+| `logger.ts`               | pino with redaction of tokens, cookies, auth headers and bodies. Request ids on every line.                                                                                                        |
+| `upstream.ts`             | `UpstreamFetch = (req: Request) => Promise<Response>`. Real mode is global `fetch`; mock mode routes the request to the in-process fake GitHub (`mock/*`). Handlers never know which one they use. |
+| `app.ts`                  | Builds the Hono app from config + dependencies. Web-standard only (portable to Workers).                                                                                                           |
+| `server.ts`               | Node adapter: env loading, static files, client IP, listen. The only Node-specific file.                                                                                                           |
 
 ### apps/web
 
-| Area | Responsibility |
-|---|---|
-| `lib/api/*` | The only code that calls `fetch`. Adds CSRF header, maps responses to typed errors. |
-| `lib/sync/*` (Phase 1) | Sync engine and rate-limit governor (the only global mutable singletons). Writes to IndexedDB. |
-| `lib/db/*` (Phase 1) | Dexie schema and queries. |
-| `stores/*` | Zustand UI state (theme, layout, session view state). |
-| `components/workbench/*` | Activity bar, side bar, editor area, tabs, status bar. |
-| `features/*` | Explorer, search, timeline, palette, settings (by phase). |
+| Area                     | Responsibility                                                                                 |
+| ------------------------ | ---------------------------------------------------------------------------------------------- |
+| `lib/api/*`              | The only code that calls `fetch`. Adds CSRF header, maps responses to typed errors.            |
+| `lib/sync/*` (Phase 1)   | Sync engine and rate-limit governor (the only global mutable singletons). Writes to IndexedDB. |
+| `lib/db/*` (Phase 1)     | Dexie schema and queries.                                                                      |
+| `stores/*`               | Zustand UI state (theme, layout, session view state).                                          |
+| `components/workbench/*` | Activity bar, side bar, editor area, tabs, status bar.                                         |
+| `features/*`             | Explorer, search, timeline, palette, settings (by phase).                                      |
 
 ### packages/shared
 

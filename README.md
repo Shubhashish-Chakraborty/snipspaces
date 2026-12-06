@@ -1,0 +1,50 @@
+# Gistory
+
+A real workspace for your GitHub Gists.
+
+Gistory is a browser-based, editor-style workspace for GitHub Gists: an explorer tree, tabs, a code editor,
+local full-text search and revision history, all cached in your browser so the GitHub API quota is barely
+touched. Your gists stay on GitHub; Gistory stores no gist data on any server.
+
+**Status:** Phase 0 (foundation) of v0.1. Sign-in, the GitHub proxy, the mock GitHub and the workspace shell
+work; editing arrives in Phase 1.
+
+## Quick start
+
+```sh
+pnpm install
+pnpm dev:mock     # no GitHub credentials needed; open http://localhost:5173
+```
+
+Real GitHub sign-in and all other setup steps: [docs/SETUP.md](docs/SETUP.md).
+
+## Scripts
+
+| Command               | What it does                                                                |
+| --------------------- | --------------------------------------------------------------------------- |
+| `pnpm dev`            | Web (Vite, :5173) and API (Hono, :8787); the web dev server proxies `/api`. |
+| `pnpm dev:mock`       | Same, with the in-process mock GitHub.                                      |
+| `pnpm check`          | Typecheck, lint, unit tests, build.                                         |
+| `pnpm e2e`            | Build, then Playwright against the production build and the mock.           |
+| `pnpm check:licenses` | Dependency license policy.                                                  |
+
+## Documentation
+
+- [Architecture](docs/ARCHITECTURE.md)
+- [Decisions](docs/DECISIONS.md)
+- [Verified GitHub API notes](docs/API_NOTES.md)
+- [Setup](docs/SETUP.md)
+
+## Security model in one paragraph
+
+The GitHub token never reaches browser JavaScript: it lives in an AES-256-GCM encrypted, HttpOnly cookie and is
+used only by the server's allowlisted proxy. The browser talks only to its own origin under a strict Content
+Security Policy (no inline scripts, no eval, no third-party origins except GitHub avatars). Logs redact tokens,
+cookies and gist content.
+
+## Attribution
+
+Icons: [Codicons](https://github.com/microsoft/vscode-codicons) by Microsoft, licensed
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+Gistory is not affiliated with GitHub or Microsoft.
