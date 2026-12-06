@@ -24,16 +24,17 @@ restarts on every code change). To stay signed in, create `.env` (step 3) with j
 ## 2. Create a development OAuth App (real GitHub)
 
 1. GitHub → **Settings** → **Developer settings** → **OAuth Apps** → **New OAuth App**.
-2. Fill in:
-   - Application name: `Gistory (dev)`
-   - Homepage URL: `http://localhost:5173`
-   - Authorization callback URL: `http://localhost:5173/api/auth/callback`
+2. Fill in (form as of December 2026):
+   - **Application name:** `Gistory (dev)`
+   - **Homepage URL:** `http://localhost:5173`
+   - **Redirect URIs → Redirect URI:** `http://localhost:5173/api/auth/callback` (exact: `http`, port `5173`,
+     no trailing slash). The older form called this field "Authorization callback URL".
+   - **Allow wildcard matching:** leave unticked.
+   - **Enable Device Flow:** leave unticked.
+   - **Expire user access tokens:** keep ticked (default). Gistory refreshes expiring tokens transparently. From
+     **2027-01-05** GitHub issues only expiring tokens to newly registered OAuth Apps anyway.
 3. **Register application**, copy the **Client ID**, then **Generate a new client secret** and copy it (it is shown
    once).
-4. Expiring tokens: look in the app's settings for the optional feature that enables user-token expiration and
-   opt in if offered. From **2027-01-05** GitHub issues only expiring tokens to newly registered OAuth Apps.
-   Gistory supports both kinds and refreshes expiring tokens transparently. (The exact label of this setting is not
-   yet verified; please note it in `docs/API_NOTES.md` when you see it.)
 
 Gistory requests only the `gist` scope.
 
