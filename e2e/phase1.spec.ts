@@ -345,3 +345,27 @@ test('workbench with an open editor passes axe', async ({ page, cspViolations })
   await expectNoA11yViolations(page);
   expect(cspViolations).toEqual([]);
 });
+
+// The editor picks some defaults by operating system (it reads the user agent), so a developer on
+// macOS would not see what Linux users and CI see. These tests deliberately present as Linux to
+// check what is on screen; they send no shortcuts, so a faked OS cannot hide a keyboard bug (D-044).
+test.describe('with the editor defaults used on Linux', () => {
+  test.use({
+    userAgent:
+      'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36',
+  });
+
+  for (const colorScheme of ['light', 'dark'] as const) {
+    test(`an open editor passes axe in the ${colorScheme} theme`, async ({
+      page,
+      cspViolations,
+    }) => {
+      await page.emulateMedia({ colorScheme });
+      await signIn(page);
+      const gist = await multiFileGist(page);
+      await openFile(page, gist.id, gist.files[0] ?? '', gist.title);
+      await expectNoA11yViolations(page);
+      expect(cspViolations).toEqual([]);
+    });
+  }
+});

@@ -276,3 +276,10 @@ Windows user agent on every host: on a Mac, Monaco bound Ctrl+S while the test p
   context menu) can create or patch twice.
 - Text typed while a new gist is being created moves to the new gist (it used to be discarded).
 - E2E no longer uses a device preset, so the browser reports the real operating system.
+
+## D-044 Same final-line number on every OS (Linux-only contrast failure)
+
+Monaco's `renderFinalNewline` defaults to `'dimmed'` on Linux and `'on'` elsewhere; dimmed is 40% opacity and
+fails the 4.5:1 contrast rule. The editor now sets `'on'`. The failure showed up in CI once e2e stopped faking a
+Windows user agent (D-043). Two e2e tests deliberately present as Linux and run axe on an open editor in both
+themes, so OS-specific editor defaults are caught on any developer machine.

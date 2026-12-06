@@ -68,6 +68,8 @@ export default function MonacoEditor(props: MonacoEditorProps) {
       guides: { indentation: true, bracketPairs: true },
       smoothScrolling: true,
       scrollBeyondLastLine: false,
+      // Monaco defaults to 'dimmed' on Linux only: 40% opacity, below 4.5:1 contrast (D-044).
+      renderFinalNewline: 'on',
       fontFamily: "'Cascadia Code', Consolas, Menlo, monospace",
       ariaLabel: 'Editor',
     });
