@@ -6,7 +6,8 @@
   "exports": {
     "./github-schemas": "./src/github-schemas.ts",
     "./api-types": "./src/api-types.ts",
-    "./raw-url": "./src/raw-url.ts"
+    "./raw-url": "./src/raw-url.ts",
+    "./description": "./src/description.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
