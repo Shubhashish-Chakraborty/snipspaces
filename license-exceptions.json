@@ -1,0 +1,77 @@
+{
+  "$comment": "Dependencies allowed despite a license outside MIT/ISC/Apache-2.0/BSD/0BSD. scope: prod = shipped, dev = build/test tooling only. approved: who approved, or 'pending' until the human decides. See docs/DECISIONS.md D-014.",
+  "packages": {
+    "@vscode/codicons": {
+      "license": "CC-BY-4.0",
+      "scope": "prod",
+      "reason": "Icon font required by the spec; attribution on the third-party licenses page and in the README.",
+      "approved": "spec (CLAUDE.md names this package and requires attribution)"
+    },
+    "lightningcss": {
+      "license": "MPL-2.0",
+      "scope": "dev",
+      "reason": "Tailwind CSS v4 compiler, build-time only; nothing from it ships in the bundle.",
+      "approved": "pending"
+    },
+    "lightningcss-*": {
+      "license": "MPL-2.0",
+      "scope": "dev",
+      "reason": "Platform binary of lightningcss (see above), build-time only.",
+      "approved": "pending"
+    },
+    "axe-core": {
+      "license": "MPL-2.0",
+      "scope": "dev",
+      "reason": "Accessibility engine used only by e2e tests (spec requires axe in e2e).",
+      "approved": "pending"
+    },
+    "@axe-core/playwright": {
+      "license": "MPL-2.0",
+      "scope": "dev",
+      "reason": "Playwright integration for axe, e2e tests only.",
+      "approved": "pending"
+    },
+    "lru-cache": {
+      "license": "BlueOak-1.0.0",
+      "scope": "dev",
+      "reason": "Transitive dependency of lint/build tooling. BlueOak-1.0.0 is a permissive OSI-approved license.",
+      "approved": "pending"
+    },
+    "minimatch": {
+      "license": "BlueOak-1.0.0",
+      "scope": "dev",
+      "reason": "Transitive dependency of lint/build tooling (permissive).",
+      "approved": "pending"
+    },
+    "graceful-fs": {
+      "license": "BlueOak-1.0.0",
+      "scope": "dev",
+      "reason": "Transitive dependency of build tooling (permissive).",
+      "approved": "pending"
+    },
+    "@isaacs/nonrecursive-glob-match": {
+      "license": "BlueOak-1.0.0",
+      "scope": "dev",
+      "reason": "Transitive dependency of build tooling (permissive).",
+      "approved": "pending"
+    },
+    "argparse": {
+      "license": "Python-2.0",
+      "scope": "dev",
+      "reason": "Transitive dependency of ESLint (js-yaml). Permissive.",
+      "approved": "pending"
+    },
+    "caniuse-lite": {
+      "license": "CC-BY-4.0",
+      "scope": "dev",
+      "reason": "Browser-support data read at build time by browserslist; not shipped.",
+      "approved": "pending"
+    },
+    "language-subtag-registry": {
+      "license": "CC0-1.0",
+      "scope": "dev",
+      "reason": "Public-domain data used by eslint-plugin-jsx-a11y.",
+      "approved": "pending"
+    }
+  }
+}
