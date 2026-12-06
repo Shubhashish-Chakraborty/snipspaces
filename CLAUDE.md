@@ -1,0 +1,88 @@
+# CLAUDE.md - Gistory
+
+Gistory is a browser-based, VS Code-style workspace for GitHub Gists. Users sign in with GitHub, see their gists in an explorer tree, edit them in a Monaco editor with tabs, and everything is cached locally so the GitHub API limit is never a problem.
+
+This file is the standing rulebook. The full product spec lives in `../BUILD_PROMPT.md`, in the parent folder of this repo. That parent folder is deliberately not git-tracked: it holds the spec and anything else that must never be committed. Do not copy the spec into the repo (see `docs/DECISIONS.md` D-001). If this file and the spec ever disagree, stop and ask the human.
+
+## Commands (keep this section accurate when scripts change)
+
+```
+pnpm install          # install all workspaces
+pnpm dev              # web (Vite, :5173) + api (Hono, :8787) together; web proxies /api to the api
+pnpm dev:mock         # same, with MOCK_GITHUB=true (no GitHub credentials needed)
+pnpm typecheck        # tsc --noEmit across all workspaces
+pnpm lint             # eslint + prettier --check
+pnpm test             # vitest (unit + component)
+pnpm e2e              # playwright (runs against mock GitHub)
+pnpm build            # production build of web + api
+pnpm check            # typecheck + lint + test + build  (must pass before every commit to main)
+```
+
+## Repository map
+
+```
+apps/web/         Vite + React + TypeScript SPA (the workspace UI)
+apps/api/         Hono server: OAuth, GitHub proxy, static hosting in production
+packages/shared/  zod schemas, shared types, description-convention parser, secret-scan rules
+docs/             ARCHITECTURE.md, API_NOTES.md, SETUP.md, DEPLOY.md, KEYBINDINGS.md, DECISIONS.md
+```
+
+## Non-negotiable rules
+
+### Security
+- The GitHub access token must never reach browser JavaScript. It lives only in an encrypted, httpOnly cookie handled by `apps/api`. The browser talks to `/api/github/*`, never to api.github.com.
+- Never log tokens, cookies, Authorization headers or gist content. Redact in pino config and test the redaction.
+- Every proxy route is allowlisted by method and path pattern. Anything else returns 404. No open proxying, no user-controlled hosts (SSRF).
+- All non-GET requests require the CSRF header and a matching Origin.
+- Markdown or any user content is rendered only through a sanitizer. No raw `dangerouslySetInnerHTML`.
+- No third-party scripts, trackers or fonts loaded from CDNs. CSP must stay strict.
+- Secrets live in `.env` (git-ignored). Only `.env.example` is committed. Validate env with zod at boot and fail fast.
+
+### GitHub API etiquette (the project's core promise is "never hit the limit")
+- One serial queue for all REST calls. No concurrent API requests. At least 1 second between write requests.
+- Always send `If-None-Match` with the stored ETag on cacheable GETs. A 304 on an authorized request is free.
+- Read `x-ratelimit-*` and `retry-after` on every response and obey them. Never retry in a tight loop.
+- Background work (hydration, revalidation) pauses when remaining quota is low. User actions always go first.
+- Prefer `raw_url` content fetches (via `/api/raw`) over per-gist API calls for hydration.
+- Do not assume API behavior. Verify against the live docs or a real response, and record findings in `docs/API_NOTES.md`.
+
+### Product facts that are easy to get wrong
+- Gist visibility (public/secret) is set at creation only. The update endpoint takes `description` and `files` only. The UI shows visibility read-only and offers "Duplicate as public/secret".
+- Secret gists are NOT private. Anyone with the URL can read them. Every place the UI says "secret" must make that clear.
+- Every save creates a revision in the gist's history. Local drafts autosave instantly to IndexedDB; remote save is explicit (Ctrl/Cmd+S) by default.
+- The list endpoint returns file metadata only, not content.
+- Gists are flat. Folders are virtual, encoded in the description (see the convention in `../BUILD_PROMPT.md`), parsed by `packages/shared`.
+
+### Branding and legal
+- Product name: Gistory. Do not use the GitHub logo, Octocat, the VS Code logo or the words "VS Code" / "Visual Studio Code" in UI, domain, repo name or marketing copy. "for GitHub Gists" as plain descriptive text is fine.
+- Footer states: "Gistory is not affiliated with GitHub or Microsoft."
+- Icons: `@vscode/codicons` (verify license, attribution required if CC BY). Keep a generated third-party licenses page.
+- Only MIT / Apache-2.0 / BSD / ISC dependencies unless the human approves otherwise. CI checks this.
+
+## Code conventions
+- TypeScript strict everywhere (`strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`). No `any` without a justifying comment. Validate every external payload (GitHub responses, env, cookies) with zod.
+- Functional React with hooks. Small components. State: Zustand for UI state, Dexie for persisted data, no global mutable singletons outside the sync engine and rate limiter.
+- Data flow: UI reads from IndexedDB (`useLiveQuery`), the sync engine writes to it. Components never call fetch directly.
+- Errors: typed error classes, error boundaries, user-facing toasts with actionable text. No swallowed errors.
+- Accessibility is a requirement, not polish: keyboard-complete tree and tabs, visible focus, ARIA roles, contrast >= 4.5:1, `prefers-reduced-motion`.
+- Keep API handlers on web-standard APIs (fetch, Web Crypto, Request/Response) so the server stays portable to Cloudflare Workers later. No Node-only APIs inside handlers unless isolated behind an adapter.
+- Imports: absolute alias `@/` in web. No circular dependencies. No barrel files that hide cycles.
+- Formatting: Prettier. Lint: ESLint with typescript-eslint, react-hooks, jsx-a11y. Zero warnings policy.
+- Dependencies: justify each new one in the PR description or commit body. Prefer fewer, well-maintained packages. Pin via lockfile, use `pnpm audit` in CI.
+
+## Testing
+- Unit: description parser, secret scanner, rate limiter, sync reconciliation, cookie crypto, proxy allowlist. These need thorough tests including edge cases.
+- Component: explorer tree, tabs, command palette, dialogs.
+- E2E (Playwright, against mock GitHub): login, load gists, open file, edit, save, conflict, create, delete, search, rate-limit banner.
+- A bug fix starts with a failing test.
+
+## Git workflow
+- Conventional Commits (`feat:`, `fix:`, `chore:`, `docs:`, `test:`, `refactor:`).
+- Small, focused commits. Work phase by phase as defined in `../BUILD_PROMPT.md`; do not start the next phase while `pnpm check` fails.
+- Never commit `.env`, tokens, or fixtures containing real gist data.
+
+## Working agreement
+- Read `../BUILD_PROMPT.md` before starting. Write `docs/ARCHITECTURE.md` and `docs/DECISIONS.md` first, then build.
+- Decide small things yourself and record them in `docs/DECISIONS.md`. Ask the human only when blocked (credentials, legal, product tradeoffs the spec does not cover).
+- When you finish a phase, report: what was built, what was verified (commands run and results), what was skipped and why, and any assumption from the spec that turned out wrong.
+- Keep this file current. If you add a convention or command, update it in the same commit.
