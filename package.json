@@ -1,0 +1,55 @@
+{
+  "name": "gistory",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A real workspace for your GitHub Gists.",
+  "license": "UNLICENSED",
+  "type": "module",
+  "packageManager": "pnpm@11.29.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "concurrently -k -n api,web -c blue,magenta \"pnpm --filter @gistory/api dev\" \"pnpm --filter @gistory/web dev\"",
+    "dev:mock": "MOCK_GITHUB=true pnpm dev",
+    "typecheck": "pnpm -r --parallel typecheck && tsc -p tsconfig.json",
+    "lint": "eslint . --max-warnings 0 && prettier --check .",
+    "format": "prettier --write .",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "e2e": "pnpm -r build && playwright test",
+    "build": "pnpm -r build",
+    "start": "pnpm --filter @gistory/api start",
+    "check:licenses": "node scripts/check-licenses.mjs",
+    "check": "pnpm typecheck && pnpm lint && pnpm test && pnpm build",
+    "prepare": "husky"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@commitlint/cli": "^21.3.0",
+    "@commitlint/config-conventional": "^21.3.0",
+    "@eslint/js": "^9.39.5",
+    "@playwright/test": "^1.65.2",
+    "@types/node": "^26.6.11",
+    "concurrently": "^10.1.0",
+    "eslint": "^9.39.5",
+    "eslint-config-prettier": "^10.1.9",
+    "eslint-plugin-jsx-a11y": "^6.10.2",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "eslint-plugin-react-refresh": "^0.5.8",
+    "globals": "^17.15.0",
+    "husky": "^9.1.7",
+    "lint-staged": "^17.6.3",
+    "prettier": "^3.10.2",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.74.0",
+    "vitest": "^5.1.2"
+  },
+  "lint-staged": {
+    "*.{ts,tsx,js,mjs,cjs}": [
+      "eslint --max-warnings 0 --no-warn-ignored",
+      "prettier --check"
+    ],
+    "*.{json,md,yml,yaml,css,html}": "prettier --check"
+  }
+}

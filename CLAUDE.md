@@ -10,12 +10,15 @@ This file is the standing rulebook. The full product spec lives in `../BUILD_PRO
 pnpm install          # install all workspaces
 pnpm dev              # web (Vite, :5173) + api (Hono, :8787) together; web proxies /api to the api
 pnpm dev:mock         # same, with MOCK_GITHUB=true (no GitHub credentials needed)
-pnpm typecheck        # tsc --noEmit across all workspaces
-pnpm lint             # eslint + prettier --check
+pnpm typecheck        # tsc --noEmit across all workspaces (+ root e2e/config files)
+pnpm lint             # eslint (zero warnings) + prettier --check
+pnpm format           # prettier --write
 pnpm test             # vitest (unit + component)
-pnpm e2e              # playwright (runs against mock GitHub)
-pnpm build            # production build of web + api
+pnpm e2e              # builds, then playwright against the production build + mock GitHub
+                      # (first time: pnpm exec playwright install chromium)
+pnpm build            # production build of web (vite) + api (esbuild bundle)
 pnpm check            # typecheck + lint + test + build  (must pass before every commit to main)
+pnpm check:licenses   # dependency license policy (license-exceptions.json); runs in CI
 ```
 
 ## Repository map
@@ -30,6 +33,7 @@ docs/             ARCHITECTURE.md, API_NOTES.md, SETUP.md, DEPLOY.md, KEYBINDING
 ## Non-negotiable rules
 
 ### Security
+
 - The GitHub access token must never reach browser JavaScript. It lives only in an encrypted, httpOnly cookie handled by `apps/api`. The browser talks to `/api/github/*`, never to api.github.com.
 - Never log tokens, cookies, Authorization headers or gist content. Redact in pino config and test the redaction.
 - Every proxy route is allowlisted by method and path pattern. Anything else returns 404. No open proxying, no user-controlled hosts (SSRF).
@@ -39,6 +43,7 @@ docs/             ARCHITECTURE.md, API_NOTES.md, SETUP.md, DEPLOY.md, KEYBINDING
 - Secrets live in `.env` (git-ignored). Only `.env.example` is committed. Validate env with zod at boot and fail fast.
 
 ### GitHub API etiquette (the project's core promise is "never hit the limit")
+
 - One serial queue for all REST calls. No concurrent API requests. At least 1 second between write requests.
 - Always send `If-None-Match` with the stored ETag on cacheable GETs. A 304 on an authorized request is free.
 - Read `x-ratelimit-*` and `retry-after` on every response and obey them. Never retry in a tight loop.
@@ -47,6 +52,7 @@ docs/             ARCHITECTURE.md, API_NOTES.md, SETUP.md, DEPLOY.md, KEYBINDING
 - Do not assume API behavior. Verify against the live docs or a real response, and record findings in `docs/API_NOTES.md`.
 
 ### Product facts that are easy to get wrong
+
 - Gist visibility (public/secret) is set at creation only. The update endpoint takes `description` and `files` only. The UI shows visibility read-only and offers "Duplicate as public/secret".
 - Secret gists are NOT private. Anyone with the URL can read them. Every place the UI says "secret" must make that clear.
 - Every save creates a revision in the gist's history. Local drafts autosave instantly to IndexedDB; remote save is explicit (Ctrl/Cmd+S) by default.
@@ -54,12 +60,14 @@ docs/             ARCHITECTURE.md, API_NOTES.md, SETUP.md, DEPLOY.md, KEYBINDING
 - Gists are flat. Folders are virtual, encoded in the description (see the convention in `../BUILD_PROMPT.md`), parsed by `packages/shared`.
 
 ### Branding and legal
+
 - Product name: Gistory. Do not use the GitHub logo, Octocat, the VS Code logo or the words "VS Code" / "Visual Studio Code" in UI, domain, repo name or marketing copy. "for GitHub Gists" as plain descriptive text is fine.
 - Footer states: "Gistory is not affiliated with GitHub or Microsoft."
 - Icons: `@vscode/codicons` (verify license, attribution required if CC BY). Keep a generated third-party licenses page.
 - Only MIT / Apache-2.0 / BSD / ISC dependencies unless the human approves otherwise. CI checks this.
 
 ## Code conventions
+
 - TypeScript strict everywhere (`strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`). No `any` without a justifying comment. Validate every external payload (GitHub responses, env, cookies) with zod.
 - Functional React with hooks. Small components. State: Zustand for UI state, Dexie for persisted data, no global mutable singletons outside the sync engine and rate limiter.
 - Data flow: UI reads from IndexedDB (`useLiveQuery`), the sync engine writes to it. Components never call fetch directly.
@@ -68,20 +76,26 @@ docs/             ARCHITECTURE.md, API_NOTES.md, SETUP.md, DEPLOY.md, KEYBINDING
 - Keep API handlers on web-standard APIs (fetch, Web Crypto, Request/Response) so the server stays portable to Cloudflare Workers later. No Node-only APIs inside handlers unless isolated behind an adapter.
 - Imports: absolute alias `@/` in web. No circular dependencies. No barrel files that hide cycles.
 - Formatting: Prettier. Lint: ESLint with typescript-eslint, react-hooks, jsx-a11y. Zero warnings policy.
+- `apps/api` and `packages/shared` run as TypeScript directly under Node in dev: use explicit `.ts` extensions on relative imports and erasable-only syntax (no enums, no parameter properties).
+- Function members of interfaces use property syntax (`load: () => Promise<void>`), not method syntax (lint: unbound-method).
+- Never loosen the CSP to make something work. E2E fails on any CSP violation; find a CSP-compatible approach and record it in `docs/DECISIONS.md` (see D-021, D-024).
 - Dependencies: justify each new one in the PR description or commit body. Prefer fewer, well-maintained packages. Pin via lockfile, use `pnpm audit` in CI.
 
 ## Testing
+
 - Unit: description parser, secret scanner, rate limiter, sync reconciliation, cookie crypto, proxy allowlist. These need thorough tests including edge cases.
 - Component: explorer tree, tabs, command palette, dialogs.
 - E2E (Playwright, against mock GitHub): login, load gists, open file, edit, save, conflict, create, delete, search, rate-limit banner.
 - A bug fix starts with a failing test.
 
 ## Git workflow
+
 - Conventional Commits (`feat:`, `fix:`, `chore:`, `docs:`, `test:`, `refactor:`).
 - Small, focused commits. Work phase by phase as defined in `../BUILD_PROMPT.md`; do not start the next phase while `pnpm check` fails.
 - Never commit `.env`, tokens, or fixtures containing real gist data.
 
 ## Working agreement
+
 - Read `../BUILD_PROMPT.md` before starting. Write `docs/ARCHITECTURE.md` and `docs/DECISIONS.md` first, then build.
 - Decide small things yourself and record them in `docs/DECISIONS.md`. Ask the human only when blocked (credentials, legal, product tradeoffs the spec does not cover).
 - When you finish a phase, report: what was built, what was verified (commands run and results), what was skipped and why, and any assumption from the spec that turned out wrong.
