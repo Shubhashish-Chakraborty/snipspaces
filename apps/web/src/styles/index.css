@@ -1,0 +1,218 @@
+@import 'tailwindcss';
+@import '@vscode/codicons/dist/codicon.css';
+
+/*
+ * Design tokens. Dark+ is the default; Light+ applies when chosen explicitly (data-theme) or, on first
+ * load before any choice, when the OS prefers light. Doing this in CSS (not an inline script) keeps
+ * the CSP free of 'unsafe-inline' and avoids a flash of the wrong theme.
+ *
+ * Contrast: every text/background pair below is >= 4.5:1 (checked in docs/DECISIONS.md D-020).
+ */
+:root,
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --editor-bg: #1e1e1e;
+  --editor-fg: #d4d4d4;
+  --sidebar-bg: #252526;
+  --sidebar-fg: #cccccc;
+  --activitybar-bg: #333333;
+  --activitybar-fg: #ffffff;
+  --activitybar-inactive-fg: #a6a6a6;
+  --activitybar-indicator: #ffffff;
+  --tab-inactive-bg: #2d2d2d;
+  --tab-inactive-fg: #a9a9a9;
+  --tab-active-bg: #1e1e1e;
+  --tab-active-fg: #ffffff;
+  --tabs-bg: #252526;
+  --border: #3c3c3c;
+  --fg: #cccccc;
+  --muted-fg: #9d9d9d;
+  --list-hover-bg: #2a2d2e;
+  --list-active-bg: #094771;
+  --list-active-fg: #ffffff;
+  --input-bg: #3c3c3c;
+  --input-fg: #cccccc;
+  --input-border: #3c3c3c;
+  --focus: #007fd4;
+  --statusbar-bg: #007acc;
+  --statusbar-fg: #ffffff;
+  --statusbar-hover-bg: #1f8ad2;
+  --button-bg: #0e639c;
+  --button-fg: #ffffff;
+  --button-hover-bg: #1177bb;
+  --link: #3794ff;
+  --menu-bg: #252526;
+  --menu-fg: #cccccc;
+  --menu-selection-bg: #04395e;
+  --menu-border: #454545;
+  --warning: #cca700;
+  --error: #f48771;
+  --scrim: rgb(0 0 0 / 0.6);
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme]) {
+    color-scheme: light;
+    --editor-bg: #ffffff;
+    --editor-fg: #1f1f1f;
+    --sidebar-bg: #f3f3f3;
+    --sidebar-fg: #3b3b3b;
+    --activitybar-bg: #2c2c2c;
+    --activitybar-fg: #ffffff;
+    --activitybar-inactive-fg: #a6a6a6;
+    --activitybar-indicator: #ffffff;
+    --tab-inactive-bg: #ececec;
+    --tab-inactive-fg: #5c5c5c;
+    --tab-active-bg: #ffffff;
+    --tab-active-fg: #1f1f1f;
+    --tabs-bg: #f3f3f3;
+    --border: #e5e5e5;
+    --fg: #3b3b3b;
+    --muted-fg: #616161;
+    --list-hover-bg: #e8e8e8;
+    --list-active-bg: #0060c0;
+    --list-active-fg: #ffffff;
+    --input-bg: #ffffff;
+    --input-fg: #3b3b3b;
+    --input-border: #cecece;
+    --focus: #0090f1;
+    --statusbar-bg: #007acc;
+    --statusbar-fg: #ffffff;
+    --statusbar-hover-bg: #1f8ad2;
+    --button-bg: #007acc;
+    --button-fg: #ffffff;
+    --button-hover-bg: #0062a3;
+    --link: #006ab1;
+    --menu-bg: #ffffff;
+    --menu-fg: #3b3b3b;
+    --menu-selection-bg: #0060c0;
+    --menu-border: #d4d4d4;
+    --warning: #8a6100;
+    --error: #c72e0f;
+    --scrim: rgb(0 0 0 / 0.4);
+  }
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+  --editor-bg: #ffffff;
+  --editor-fg: #1f1f1f;
+  --sidebar-bg: #f3f3f3;
+  --sidebar-fg: #3b3b3b;
+  --activitybar-bg: #2c2c2c;
+  --activitybar-fg: #ffffff;
+  --activitybar-inactive-fg: #a6a6a6;
+  --activitybar-indicator: #ffffff;
+  --tab-inactive-bg: #ececec;
+  --tab-inactive-fg: #5c5c5c;
+  --tab-active-bg: #ffffff;
+  --tab-active-fg: #1f1f1f;
+  --tabs-bg: #f3f3f3;
+  --border: #e5e5e5;
+  --fg: #3b3b3b;
+  --muted-fg: #616161;
+  --list-hover-bg: #e8e8e8;
+  --list-active-bg: #0060c0;
+  --list-active-fg: #ffffff;
+  --input-bg: #ffffff;
+  --input-fg: #3b3b3b;
+  --input-border: #cecece;
+  --focus: #0090f1;
+  --statusbar-bg: #007acc;
+  --statusbar-fg: #ffffff;
+  --statusbar-hover-bg: #1f8ad2;
+  --button-bg: #007acc;
+  --button-fg: #ffffff;
+  --button-hover-bg: #0062a3;
+  --link: #006ab1;
+  --menu-bg: #ffffff;
+  --menu-fg: #3b3b3b;
+  --menu-selection-bg: #0060c0;
+  --menu-border: #d4d4d4;
+  --warning: #8a6100;
+  --error: #c72e0f;
+  --scrim: rgb(0 0 0 / 0.4);
+}
+
+@theme inline {
+  --font-ui: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --font-mono: 'Cascadia Code', Consolas, Menlo, monospace;
+
+  --color-editor: var(--editor-bg);
+  --color-editor-fg: var(--editor-fg);
+  --color-sidebar: var(--sidebar-bg);
+  --color-sidebar-fg: var(--sidebar-fg);
+  --color-activitybar: var(--activitybar-bg);
+  --color-activitybar-fg: var(--activitybar-fg);
+  --color-activitybar-inactive: var(--activitybar-inactive-fg);
+  --color-activitybar-indicator: var(--activitybar-indicator);
+  --color-tab: var(--tab-inactive-bg);
+  --color-tab-fg: var(--tab-inactive-fg);
+  --color-tab-active: var(--tab-active-bg);
+  --color-tab-active-fg: var(--tab-active-fg);
+  --color-tabs: var(--tabs-bg);
+  --color-border: var(--border);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted-fg);
+  --color-list-hover: var(--list-hover-bg);
+  --color-list-active: var(--list-active-bg);
+  --color-list-active-fg: var(--list-active-fg);
+  --color-input: var(--input-bg);
+  --color-input-fg: var(--input-fg);
+  --color-input-border: var(--input-border);
+  --color-focus: var(--focus);
+  --color-statusbar: var(--statusbar-bg);
+  --color-statusbar-fg: var(--statusbar-fg);
+  --color-statusbar-hover: var(--statusbar-hover-bg);
+  --color-button: var(--button-bg);
+  --color-button-fg: var(--button-fg);
+  --color-button-hover: var(--button-hover-bg);
+  --color-link: var(--link);
+  --color-menu: var(--menu-bg);
+  --color-menu-fg: var(--menu-fg);
+  --color-menu-selection: var(--menu-selection-bg);
+  --color-menu-border: var(--menu-border);
+  --color-warning: var(--warning);
+  --color-error: var(--error);
+  --color-scrim: var(--scrim);
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    margin: 0;
+    font-family: var(--font-ui);
+    font-size: 13px;
+    line-height: 1.4;
+    color: var(--fg);
+    background: var(--editor-bg);
+    -webkit-font-smoothing: antialiased;
+    overflow: hidden;
+  }
+
+  /* Visible focus everywhere, in the editor's style: a crisp 1px focus ring. */
+  :focus-visible {
+    outline: 1px solid var(--focus);
+    outline-offset: -1px;
+  }
+
+  a {
+    color: var(--link);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
