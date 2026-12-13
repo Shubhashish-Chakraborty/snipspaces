@@ -4,17 +4,24 @@ Browsers reserve some shortcuts (Ctrl/Cmd+W, T, N, Tab; Firefox also Ctrl+Shift+
 tab and gist commands. Alt shortcuts match the physical key (`event.code`), because Alt+letter types special
 characters on macOS.
 
-| Action                       | Windows / Linux              | macOS         | Where                                           |
-| ---------------------------- | ---------------------------- | ------------- | ----------------------------------------------- |
-| Save gist to GitHub          | Ctrl+S                       | ⌘S            | anywhere (also inside the editor)               |
-| New gist                     | Alt+N                        | ⌥N            | anywhere                                        |
-| Close tab                    | Alt+W                        | ⌥W            | anywhere; Delete on a focused tab               |
-| Toggle side bar              | Ctrl+B                       | ⌘B            | anywhere                                        |
-| Move between tabs            | ← / →                        | ← / →         | tab strip                                       |
-| Navigate tree                | ↑ ↓ ← → Home End, type-ahead | same          | explorer tree                                   |
-| Open file (pinned / preview) | Enter / Space                | same          | explorer tree                                   |
-| Rename                       | F2                           | F2            | explorer tree (file: rename, gist: description) |
-| Delete                       | Delete                       | Delete (Fn+⌫) | explorer tree                                   |
+| Action                                | Windows / Linux              | macOS           | Where                                                       |
+| ------------------------------------- | ---------------------------- | --------------- | ----------------------------------------------------------- |
+| Command palette                       | Ctrl+Shift+P or F1           | ⇧⌘P or F1       | anywhere                                                    |
+| Go to file (Quick Open)               | Ctrl+P                       | ⌘P              | anywhere                                                    |
+| Search in gists                       | Ctrl+Shift+F                 | ⇧⌘F             | anywhere; ↑/↓ walk the results                              |
+| Focus explorer                        | Ctrl+Shift+E                 | ⇧⌘E             | anywhere                                                    |
+| Save gist to GitHub                   | Ctrl+S                       | ⌘S              | anywhere; in the conflict view it saves the reviewed result |
+| New gist                              | Alt+N                        | ⌥N              | anywhere                                                    |
+| Close tab                             | Alt+W                        | ⌥W              | anywhere; Delete on a focused tab                           |
+| Toggle side bar                       | Ctrl+B                       | ⌘B              | anywhere                                                    |
+| Move between tabs                     | ← / →                        | ← / →           | tab strip                                                   |
+| Navigate tree                         | ↑ ↓ ← → Home End, type-ahead | same            | explorer tree                                               |
+| Open file (pinned / preview)          | Enter / Space                | same            | explorer tree                                               |
+| Rename                                | F2                           | F2              | explorer tree (file: rename, gist: description)             |
+| Delete                                | Delete                       | Delete (Fn+⌫)   | explorer tree                                               |
+| Context menu (move, duplicate, star…) | Shift+F10 or Menu key        | palette instead | explorer tree                                               |
 
-Status: verified in Chromium (Playwright). Firefox and Safari verification, and the command palette
-(Ctrl/Cmd+Shift+P, F1) and Quick Open (Ctrl/Cmd+P), are Phase 2–3 work.
+While a dialog is open, shortcuts do nothing (and the browser's own action is still prevented).
+
+Status: verified in Chromium (Playwright). Firefox and Safari verification is Phase 3 work (Firefox keeps
+Ctrl+Shift+P for a private window; F1 is the alternative).

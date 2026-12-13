@@ -249,7 +249,7 @@ feature set is part of the Phase 3 performance pass. Eager code must never impor
 the affected `SAFE_FOR_TEMPLATES` mode, so SnipSpaces is not exposed. A pnpm override lifts the unused npm copy to
 `>=3.5.1` so the CI audit stays meaningful. Revisit when Monaco updates its vendored copy.
 
-## D-040 Phase 1 conflict flow is a dialog
+## D-040 Phase 1 conflict flow is a dialog (superseded by D-047)
 
 On save, a conditional `GET /gists/{id}` (free 304 when unchanged) detects remote changes; the dialog offers
 Keep Mine (overwrite), Take Theirs (discard drafts) or Cancel. The side-by-side diff editor is Phase 2.
@@ -296,3 +296,83 @@ Renamed: UI copy, page title, workspace packages (`@snipspaces/*`), cookies (`sn
 localStorage keys, editor themes, log service name and `User-Agent`. No data migration (pre-launch, one user):
 signing in again is required, settings start from defaults and the cache refills from GitHub. The old `gistory`
 IndexedDB database stays in the browser until site data is cleared. The local folder keeps its old name.
+
+## D-046 Search is a plain scan in a worker, not MiniSearch (spec deviation)
+
+The spec names MiniSearch. A term index cannot do what the editor's search does (mid-word matches such as
+`.bar(`, Match Case, Whole Word, Regex), so it could only pre-filter, and wrongly. A linear scan over the cached
+files is exact and fast enough: on 5,000 generated files (21 MB) a query takes 6–45 ms (worst case: a word in
+every file). No index to build or keep in step, and one dependency fewer. Results are grouped by file, each
+labelled with its gist and folder (a gist's files are adjacent). The worker reads IndexedDB itself and reloads
+only after Dexie table hooks report a change; a query that runs over 5 s (runaway regex) restarts it.
+
+## D-047 A conflict is about the files you edited, and only a reviewed version can be overwritten
+
+Supersedes the Phase 1 dialog (D-040). As the spec says, a save first compares the gist's `updated_at` with the
+draft's base. When it differs, only drafted files whose content version (blob sha) also changed count as
+conflicts: our own rename, move, delete or description edit, and remote edits to _other_ files, no longer raise
+false conflicts (the PATCH only contains drafted files, so those remote edits are untouched). The editor passes
+the version it is showing, so typing on top of a not-yet-refreshed text is still caught. In the conflict view
+("Theirs" against "Mine"), saving carries the `updated_at` the user saw; if GitHub has moved again, nothing is
+written and the new version is shown. Phase 1's "force" flag is gone.
+
+## D-048 Rename sends no content
+
+Renaming a file with unsaved changes used to send them in the same PATCH, without conflict or secret checks.
+Now rename only renames; the unsaved text moves to the new name and is saved normally.
+
+## D-049 Where the secret check lives and how it behaves
+
+The sync engine runs it before every request that carries content (save, create, duplicate), so no path can
+skip it. "Save anyway" remembers SHA-256(rule, visibility, secret): dismissing on a secret gist does not cover
+a public copy. The dialog focuses **Cancel** (Enter must never publish), needs a checkbox for public gists,
+and never shows the secret. Auto save never opens it; it pauses with a notification. Rules: the formats the
+spec lists plus a low-confidence assignment rule; test samples are assembled at run time so no secret-shaped
+literal is committed (GitHub push protection).
+
+## D-050 Syntax and diff colors are adjusted for contrast
+
+Several built-in Monaco token colors are below 4.5:1 (7 in the light theme, 9 in the dark), which affected some
+file types since Phase 1, and its diff highlight drops text to about 2.5:1. Our themes replace the failing
+colors with same-hue ones and use faint diff backgrounds with an outline around changes; every token color was
+checked by computation against the editor, inserted and removed backgrounds.
+
+## D-051 Timeline
+
+GitHub's history is per gist, so the list shows the gist's revisions (its +/- counts cover all files) for the
+file on screen. It is closed by default and costs nothing until opened; the list is revalidated with its ETag
+only after the gist changes; revision contents are cached forever and removed when the gist is deleted.
+
+## D-052 Diff editor lifecycle
+
+Monaco throws if a diff editor's models are disposed while its worker is still diffing them ("no diff result
+available"), and its gutter toolbar updates after disposal. Models are disposed 6 s after the editor (Monaco
+gives up on a diff after 5 s), and the gutter menu is off. E2E now fails on any uncaught page error.
+
+## D-053 Markdown preview
+
+`react-markdown` + `remark-gfm` + `rehype-sanitize`. Raw HTML is shown as text rather than rendered. No remote
+images (no third-party requests; the CSP blocks them): images appear as links the user may open. Relative and
+in-page links are plain text.
+
+## D-054 Moving gists between folders
+
+Folders exist only in the description, so a move rewrites the folder path there (with Undo). Two cases are
+handled explicitly: an untitled gist takes its first filename as title (otherwise the folder name would be read
+as the title), and a title containing a link cannot be in a folder (the convention ignores `/` in text with
+`://`), so the move is refused with an explanation. Drag and drop is mouse-only; keyboard users use "Move to
+Folder…" from the palette or context menu. Tree rows are positioned with `top`, not `transform`, because
+dnd-kit measures rows ignoring transforms.
+
+## D-055 Picker and dialogs
+
+The command palette, Quick Open and language picker are one native `<dialog>` around `cmdk`, with our own
+ranking (top 50 rendered) and our own selection so Enter always runs the first result shown. Dialogs focus the
+element marked `data-autofocus`; a dialog replaced by another resolves as cancelled.
+
+## D-056 Small module-level registries
+
+`CLAUDE.md` limits global mutable singletons to the sync engine and rate limiter. Three small registries of
+function handles and timers live at module level anyway, because they connect React views to code outside them
+and hold no app data: the editor bridge (go to line, reveal, language), the draft flushers (from Phase 1) and
+the per-gist auto-save timers. App state stays in Zustand, persisted data in Dexie.

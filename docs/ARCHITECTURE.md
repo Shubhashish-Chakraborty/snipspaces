@@ -59,20 +59,27 @@ flowchart LR
 
 ### apps/web
 
-| Area                        | Responsibility                                                                                    |
-| --------------------------- | ------------------------------------------------------------------------------------------------- |
-| `lib/api/*`                 | The only code that calls `fetch`. Adds CSRF header, maps responses to typed errors.               |
-| `lib/sync/governor.ts`      | Serial REST queue with priorities, rate-limit snapshot, pauses and back-off, write spacing.       |
-| `lib/sync/raw-queue.ts`     | Raw content queue: concurrency 4, ≤ 20 starts/s, back-off on 429, urgent lane for opened files.   |
-| `lib/sync/github-client.ts` | Typed, zod-validated GitHub operations over the two queues.                                       |
-| `lib/sync/engine.ts`        | Revalidation, reconciliation, hydration, drafts and every write. Only writer of synced data.      |
-| `lib/sync/instance.ts`      | The singletons (governor, raw queue, client, engine).                                             |
-| `lib/db/schema.ts`          | Dexie schema: gists, files, drafts, revisions, pendingWrites, meta.                               |
-| `stores/*`                  | Zustand UI state: theme, settings, tabs (persisted to IndexedDB), dialogs, toasts, editor status. |
-| `components/workbench/*`    | Activity bar, side bar, banners, status bar, workbench layout.                                    |
-| `features/explorer/*`       | Pure tree model (folders from descriptions) and the virtualized ARIA tree.                        |
-| `features/editor/*`         | Tab strip, file editor (drafts, autosave), lazy Monaco chunk (`monaco/*`).                        |
-| `features/actions.ts`       | User actions: engine calls wrapped with dialogs, toasts and tab updates.                          |
+| Area                                                      | Responsibility                                                                                                          |
+| --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `lib/api/*`                                               | The only code that calls `fetch`. Adds CSRF header, maps responses to typed errors.                                     |
+| `lib/sync/governor.ts`                                    | Serial REST queue with priorities, rate-limit snapshot, pauses and back-off, write spacing.                             |
+| `lib/sync/raw-queue.ts`                                   | Raw content queue: concurrency 4, ≤ 20 starts/s, back-off on 429, urgent lane for opened files.                         |
+| `lib/sync/github-client.ts`                               | Typed, zod-validated GitHub operations over the two queues.                                                             |
+| `lib/sync/engine.ts`                                      | Revalidation, reconciliation, hydration, drafts and every write (move, duplicate included). Only writer of synced data. |
+| `lib/sync/history.ts`                                     | Revision list (ETag) and revision contents (cached forever).                                                            |
+| `lib/sync/secret-gate.ts`                                 | Secret check every content write passes (rules in `packages/shared/secrets`).                                           |
+| `lib/search/*`                                            | Pure full-text scan and corpus builder, used by the search worker.                                                      |
+| `lib/sync/instance.ts`                                    | The singletons (governor, raw queue, client, engine).                                                                   |
+| `lib/db/schema.ts`                                        | Dexie schema: gists, files, drafts, revisions, pendingWrites, meta.                                                     |
+| `stores/*`                                                | Zustand UI state: theme, settings, tabs (persisted to IndexedDB), dialogs, toasts, editor status.                       |
+| `components/workbench/*`                                  | Activity bar, side bar, banners, status bar, workbench layout.                                                          |
+| `features/explorer/*`                                     | Pure tree model (folders from descriptions) and the virtualized ARIA tree.                                              |
+| `features/editor/*`                                       | Tab strip, file editor (drafts, autosave), lazy Monaco chunk (`monaco/*`).                                              |
+| `features/actions.ts`                                     | User actions: engine calls wrapped with dialogs, toasts and tab updates.                                                |
+| `features/search/*`                                       | Search panel, worker and worker client.                                                                                 |
+| `features/palette/*`                                      | Command palette, Quick Open, language picker.                                                                           |
+| `features/timeline`, `features/diff`, `features/conflict` | Revision list, diff tab, conflict view.                                                                                 |
+| `features/markdown`                                       | Sanitized Markdown preview (lazy).                                                                                      |
 
 ### packages/shared
 
@@ -167,14 +174,16 @@ sequenceDiagram
   participant D as IndexedDB
   participant S as Sync engine
   participant Q as Governor
-  E->>D: draft {content, baseUpdatedAt} (debounced 300 ms)
+  E->>D: draft {content, baseUpdatedAt, baseContentKey} (debounced 300 ms)
   E->>S: save (Ctrl/Cmd+S)
-  S->>S: secret scan changed content
+  S->>S: secret check (stops here until the user agrees)
   S->>Q: P0 GET /gists/:id If-None-Match
-  alt 200 and updated_at != draft.baseUpdatedAt
-    S-->>E: conflict → diff editor (Mine vs Theirs): keep mine / take theirs / edit manually
-  else 304 or same updated_at
-    S->>Q: P0 PATCH /gists/:id (only changed files and description), ≥1 s after previous write
+  alt updated_at moved AND a drafted file's content moved too
+    S-->>E: conflict tab: Theirs vs Mine (diff editor)
+    E->>S: save with reviewedUpdatedAt (or Take Theirs: discard draft)
+    Note over S: written only if GitHub is still at reviewedUpdatedAt
+  else
+    S->>Q: P0 PATCH /gists/:id (drafted files only), ≥1 s after previous write
     Q-->>S: 200 gist
     S->>D: update gist + files from PATCH response, delete drafts (no extra GET)
   end

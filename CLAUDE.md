@@ -80,6 +80,10 @@ docs/             ARCHITECTURE.md, API_NOTES.md, SETUP.md, DEPLOY.md, KEYBINDING
 - Formatting: Prettier. Lint: ESLint with typescript-eslint, react-hooks, jsx-a11y. Zero warnings policy.
 - `apps/api` and `packages/shared` run as TypeScript directly under Node in dev: use explicit `.ts` extensions on relative imports and erasable-only syntax (no enums, no parameter properties).
 - Function members of interfaces use property syntax (`load: () => Promise<void>`), not method syntax (lint: unbound-method).
+- Anything that sends file content to GitHub goes through `lib/sync/engine.ts`, which runs the secret check. Never call the GitHub client's write methods from outside `lib/sync` (D-049).
+- Never overwrite a remote version the user has not seen: conflicts are resolved by passing the reviewed `updated_at` (D-047).
+- In dialogs, mark the safe choice `data-autofocus`; Enter must never do the risky thing.
+- Changing a color (shell or editor theme) means checking 4.5:1 against every background it appears on (D-050).
 - Do not loosen the CSP to make something work. E2E fails on any CSP violation; find a CSP-compatible approach and record it in `docs/DECISIONS.md` (see D-021, D-024). The only exception is the one the spec allows: inline styles, because Monaco requires them (verified, D-030). Scripts stay `'self'` with no inline code and no eval.
 - Global keyboard shortcuts are handled only in `apps/web/src/features/shortcuts.ts`; never bind the same keys again inside Monaco. E2E must not fake the user agent by default (no Playwright device presets) (D-043); only tests that check another OS's editor defaults, without keyboard shortcuts, may set one (D-044).
 - Never import `apps/web/src/features/editor/monaco/*` from eagerly loaded code: it would pull Monaco (about 1 MB gzip) into the main bundle. Load it only through `React.lazy` (D-038).
@@ -89,7 +93,7 @@ docs/             ARCHITECTURE.md, API_NOTES.md, SETUP.md, DEPLOY.md, KEYBINDING
 
 - Unit: description parser, secret scanner, rate limiter, sync reconciliation, cookie crypto, proxy allowlist. These need thorough tests including edge cases.
 - Component: explorer tree, tabs, command palette, dialogs.
-- E2E (Playwright, against mock GitHub): login, load gists, open file, edit, save, conflict, create, delete, search, rate-limit banner.
+- E2E (Playwright, against mock GitHub): login, load gists, open file, edit, save, conflict, create, delete, search, rate-limit banner. Every test fails on an uncaught page error or a CSP violation.
 - A bug fix starts with a failing test.
 
 ## Git workflow
