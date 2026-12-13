@@ -78,12 +78,24 @@ export function serializeDescription(parts: ParsedDescription): string {
   return text;
 }
 
-/** Rewrites only the folder path, preserving title, notes and tags (used by "Move to folder"). */
-export function withFolders(description: string | null, folders: string[]): string {
-  return serializeDescription({
-    ...parseDescription(description),
-    folders: sanitizeFolders(folders),
-  });
+/**
+ * Rewrites only the folder path, keeping title, notes and tags ("Move to folder", drag and drop).
+ * Returns null when the convention cannot express the result (a link in the title hides the path).
+ * `fallbackTitle` (the first filename) names an untitled gist, so "Work" is not read as its title.
+ */
+export function moveToFolders(
+  description: string | null,
+  folders: string[],
+  fallbackTitle: string,
+): string | null {
+  const parsed = parseDescription(description);
+  const target = sanitizeFolders(folders);
+  const fallback = normalizeSpace(fallbackTitle.replace(/\//g, ' ').replace(/\s+-\s+/g, '-'));
+  const title = parsed.title === '' && target.length > 0 ? fallback : parsed.title;
+  const moved = serializeDescription({ ...parsed, title, folders: target });
+  const result = parseDescription(moved).folders;
+  const landed = result.length === target.length && result.every((f, i) => f === target[i]);
+  return landed ? moved : null;
 }
 
 /** Splits a user-typed folder path like "Work / Infra/" into clean segments. */

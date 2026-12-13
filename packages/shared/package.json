@@ -7,7 +7,8 @@
     "./github-schemas": "./src/github-schemas.ts",
     "./api-types": "./src/api-types.ts",
     "./raw-url": "./src/raw-url.ts",
-    "./description": "./src/description.ts"
+    "./description": "./src/description.ts",
+    "./secrets": "./src/secrets.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",

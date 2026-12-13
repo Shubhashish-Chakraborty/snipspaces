@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
   displayTitle,
+  moveToFolders,
   parseDescription,
   sanitizeFolders,
   serializeDescription,
-  withFolders,
   type ParsedDescription,
 } from './description.ts';
 
@@ -145,18 +145,45 @@ describe('round-trip stability (property-style, 5,000 seeded cases)', () => {
   });
 });
 
-describe('withFolders', () => {
-  it('rewrites only the folder path', () => {
-    expect(withFolders('Old/Path/Title - notes #a', ['New', 'Place'])).toBe(
-      'New/Place/Title - notes #a',
-    );
-    expect(withFolders('Title #t', ['Work'])).toBe('Work/Title #t');
-    expect(withFolders('Work/Title', [])).toBe('Title');
-  });
-
+describe('sanitizeFolders', () => {
   it('cleans typed folder paths', () => {
     expect(sanitizeFolders(' Work / Infra/ ')).toEqual(['Work', 'Infra']);
     expect(sanitizeFolders(['a/b', '  ', 'c'])).toEqual(['a b', 'c']);
+  });
+});
+
+describe('moveToFolders', () => {
+  it('keeps title, notes and tags and reports success', () => {
+    expect(moveToFolders('Old/Title - notes #a', ['New'], 'a.ts')).toBe('New/Title - notes #a');
+    expect(moveToFolders('Work/Title', [], 'a.ts')).toBe('Title');
+  });
+
+  it('names an untitled gist after its first file, so the folder is not read as the title', () => {
+    const moved = moveToFolders('', ['Work'], 'hello.py');
+    expect(moved).toBe('Work/hello.py');
+    expect(parseDescription(moved)).toMatchObject({ folders: ['Work'], title: 'hello.py' });
+    expect(moveToFolders('#tag', ['Work', 'Sub'], 'hello.py')).toBe('Work/Sub/hello.py #tag');
+  });
+
+  it('refuses when the convention cannot express the move (a link in the title)', () => {
+    // "://" in the head means "not a folder path", so the folder would silently not apply.
+    expect(moveToFolders('See https://example.test/docs', ['Work'], 'a.ts')).toBeNull();
+  });
+
+  it('lets a gist with a link title stay at the root', () => {
+    expect(moveToFolders('See https://example.test/docs', [], 'a.ts')).toBe(
+      'See https://example.test/docs',
+    );
+  });
+
+  it('always lands in exactly the folders asked for, or refuses (property-style)', () => {
+    const next = rng(99);
+    const folders = ['A', 'B c'];
+    for (let i = 0; i < 2000; i++) {
+      const description = randomDescription(next);
+      const moved = moveToFolders(description, folders, 'file.txt');
+      if (moved !== null) expect(parseDescription(moved).folders, description).toEqual(folders);
+    }
   });
 });
 
