@@ -2,6 +2,8 @@ import AxeBuilder from '@axe-core/playwright';
 import { test as base, expect, type Page } from '@playwright/test';
 
 interface Fixtures {
+  /** Uncaught errors in the page; every test fails if there is one. */
+  pageErrors: string[];
   /** CSP violations seen by the page; every test asserts this stays empty. */
   cspViolations: string[];
   resetMock: () => Promise<void>;
@@ -14,6 +16,16 @@ declare global {
 }
 
 export const test = base.extend<Fixtures>({
+  pageErrors: [
+    async ({ page }, use) => {
+      const errors: string[] = [];
+      page.on('pageerror', (error) => errors.push(error.message));
+      await use(errors);
+      expect(errors, 'uncaught errors in the page').toEqual([]);
+    },
+    { auto: true },
+  ],
+
   cspViolations: async ({ page }, use) => {
     // Init scripts are injected by the browser tooling, so they run despite the strict CSP.
     await page.addInitScript(() => {
@@ -60,8 +72,17 @@ export async function expectNoA11yViolations(page: Page): Promise<void> {
   const results = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
     .analyze();
-  const summary = results.violations.map(
-    (v) => `${v.id}: ${v.help} (${v.nodes.map((n) => n.target.join(' ')).join(', ')})`,
-  );
+  const summary = results.violations.map((v) => {
+    const nodes = v.nodes.slice(0, 4).map((n) => {
+      // For contrast failures, show the colours involved so the log explains itself.
+      const data = n.any[0]?.data as
+        { fgColor?: string; bgColor?: string; contrastRatio?: number } | undefined;
+      const colours = data?.fgColor
+        ? ` ${data.fgColor} on ${data.bgColor ?? '?'} = ${data.contrastRatio ?? '?'}`
+        : '';
+      return `${n.target.join(' ')}${colours}`;
+    });
+    return `${v.id}: ${v.help} (${v.nodes.length}: ${nodes.join(', ')})`;
+  });
   expect(summary, 'axe violations').toEqual([]);
 }

@@ -1,7 +1,8 @@
 /**
  * Phase 1 acceptance (spec section 12): cached load, edit and save a multi-file gist, reload keeps
- * tabs and drafts, no concurrent API calls, 304 on revalidation, create, delete, conflict,
- * rate-limit banner, keyboard tree. Runs against the production build + mock GitHub.
+ * tabs and drafts, no concurrent API calls, 304 on revalidation, create, delete,
+ * rate-limit banner, keyboard tree. Conflicts are covered in phase2.spec.ts.
+ * Runs against the production build + mock GitHub.
  */
 import type { APIRequestContext, Page } from '@playwright/test';
 import { expect, expectNoA11yViolations, signIn, test } from './fixtures';
@@ -248,6 +249,18 @@ test('creates a secret gist from the New Gist dialog', async ({ page, cspViolati
   expect(cspViolations).toEqual([]);
 });
 
+test('dialogs open in the middle of the window', async ({ page }) => {
+  await signIn(page);
+  await page.getByRole('button', { name: 'New Gist', exact: true }).click();
+  const box = await page.getByRole('dialog', { name: 'New Gist' }).boundingBox();
+  const viewport = page.viewportSize();
+  expect(box).not.toBeNull();
+  const left = box!.x;
+  const right = viewport!.width - (box!.x + box!.width);
+  expect(Math.abs(left - right)).toBeLessThanOrEqual(2);
+  expect(box!.y).toBeGreaterThan(40);
+});
+
 test('public gists need an explicit confirmation', async ({ page }) => {
   await signIn(page);
   await page.getByRole('button', { name: 'New Gist', exact: true }).click();
@@ -276,36 +289,6 @@ test('deletes a gist after a confirmation that says it is permanent', async ({
   await dialog.getByRole('button', { name: 'Delete Gist' }).click();
   await expect(row).toHaveCount(0);
   expect((await page.request.get(`/api/github/gists/${gist.id}`)).status()).toBe(404);
-  expect(cspViolations).toEqual([]);
-});
-
-test('detects a conflicting change on GitHub and lets the user keep theirs', async ({
-  page,
-  baseURL,
-  cspViolations,
-}) => {
-  await signIn(page);
-  const gist = await multiFileGist(page);
-  const [first] = gist.files as [string];
-  await openFile(page, gist.id, first, gist.title);
-  await appendText(page, '\n// my local change');
-  await page.waitForTimeout(500);
-
-  // Someone else edits the gist on GitHub meanwhile.
-  await page.waitForTimeout(1_100); // mock enforces 1 s between writes
-  const remote = await page.request.patch(`/api/github/gists/${gist.id}`, {
-    data: { files: { [first]: { content: 'changed elsewhere\n' } } },
-    headers: { ...WRITE, Origin: baseURL ?? '' },
-  });
-  expect(remote.ok()).toBe(true);
-  await page.waitForTimeout(1_100);
-
-  await page.keyboard.press('ControlOrMeta+S');
-  const dialog = page.getByRole('dialog', { name: 'This gist changed on GitHub' });
-  await expect(dialog).toBeVisible();
-  await dialog.getByRole('button', { name: 'Keep Mine (overwrite)' }).click();
-  await expect(page.getByText('Saved to GitHub.')).toBeVisible();
-  expect(await remoteFile(page, gist.id, first)).toContain('// my local change');
   expect(cspViolations).toEqual([]);
 });
 
