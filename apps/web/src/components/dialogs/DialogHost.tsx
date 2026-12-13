@@ -29,6 +29,8 @@ function Modal({ title, onCancel, onSubmit, children, footer, width = 'w-[440px]
   useEffect(() => {
     const dialog = ref.current;
     if (dialog && !dialog.open) dialog.showModal();
+    // Without this the browser focuses the first control, which may be the risky button.
+    dialog?.querySelector<HTMLElement>('[data-autofocus]')?.focus();
     return () => dialog?.close();
   }, []);
   return (
@@ -39,7 +41,7 @@ function Modal({ title, onCancel, onSubmit, children, footer, width = 'w-[440px]
         event.preventDefault();
         onCancel();
       }}
-      className={`${width} max-w-[90vw] border border-menu-border bg-menu p-0 text-menu-fg shadow-xl backdrop:bg-scrim`}
+      className={`${width} m-auto max-h-[85vh] max-w-[90vw] overflow-auto border border-menu-border bg-menu p-0 text-menu-fg shadow-xl backdrop:bg-scrim`}
     >
       <form
         method="dialog"
@@ -244,6 +246,7 @@ function PromptDialog({ request }: { request: Extract<DialogRequest, { kind: 'pr
       <input
         ref={inputRef}
         id={inputId}
+        list={request.suggestions?.length ? `${inputId}-options` : undefined}
         className={inputClass}
         value={value}
         aria-invalid={touched && error !== null}
@@ -253,6 +256,13 @@ function PromptDialog({ request }: { request: Extract<DialogRequest, { kind: 'pr
           setTouched(true);
         }}
       />
+      {request.suggestions && (
+        <datalist id={`${inputId}-options`}>
+          {request.suggestions.map((option) => (
+            <option key={option} value={option} />
+          ))}
+        </datalist>
+      )}
       {touched && error && (
         <p id={errorId} role="alert" className="text-xs text-error">
           {error}
@@ -264,6 +274,8 @@ function PromptDialog({ request }: { request: Extract<DialogRequest, { kind: 'pr
 
 function ConfirmDialog({ request }: { request: Extract<DialogRequest, { kind: 'confirm' }> }) {
   const close = useDialogs((s) => s.close);
+  const [acknowledged, setAcknowledged] = useState(false);
+  const blocked = request.acknowledge !== undefined && !acknowledged;
   const answer = (value: boolean) => {
     close();
     request.resolve(value);
@@ -272,57 +284,95 @@ function ConfirmDialog({ request }: { request: Extract<DialogRequest, { kind: 'c
     <Modal
       title={request.title}
       onCancel={() => answer(false)}
-      onSubmit={() => answer(true)}
+      onSubmit={() => {
+        if (!blocked) answer(true);
+      }}
       footer={
         <>
           <button type="button" className={secondary} onClick={() => answer(false)}>
             Cancel
           </button>
-          <button type="submit" className={request.danger ? danger : primary}>
+          <button type="submit" className={request.danger ? danger : primary} disabled={blocked}>
             {request.confirmLabel}
           </button>
         </>
       }
     >
       <p>{request.message}</p>
+      {request.acknowledge !== undefined && (
+        <label className="flex items-start gap-2 border border-warning px-2 py-1.5 text-warning">
+          <input
+            type="checkbox"
+            checked={acknowledged}
+            onChange={(e) => setAcknowledged(e.target.checked)}
+            className="mt-0.5"
+          />
+          <span>{request.acknowledge}</span>
+        </label>
+      )}
     </Modal>
   );
 }
 
-function ConflictDialog({ request }: { request: Extract<DialogRequest, { kind: 'conflict' }> }) {
+function SecretsDialog({ request }: { request: Extract<DialogRequest, { kind: 'secrets' }> }) {
   const close = useDialogs((s) => s.close);
-  const answer = (value: 'overwrite' | 'discard' | 'cancel') => {
+  const [acknowledged, setAcknowledged] = useState(false);
+  const blocked = request.isPublic && !acknowledged;
+  const answer = (value: boolean) => {
     close();
     request.resolve(value);
   };
   return (
     <Modal
-      title="This gist changed on GitHub"
-      width="w-[520px]"
-      onCancel={() => answer('cancel')}
-      onSubmit={() => answer('cancel')}
+      title="Possible secret in this gist"
+      width="w-[540px]"
+      onCancel={() => answer(false)}
+      // Enter must never publish a secret: submitting the form means Cancel.
+      onSubmit={() => answer(false)}
       footer={
         <>
-          <button type="button" className={secondary} onClick={() => answer('discard')}>
-            Take Theirs (discard mine)
+          <button type="button" className={danger} disabled={blocked} onClick={() => answer(true)}>
+            Save Anyway
           </button>
-          <button type="button" className={danger} onClick={() => answer('overwrite')}>
-            Keep Mine (overwrite)
-          </button>
-          <button type="submit" className={primary}>
+          <button type="submit" className={primary} data-autofocus>
             Cancel
           </button>
         </>
       }
     >
       <p>
-        “{request.gistTitle}” was updated on GitHub after you started editing. Saving now would
-        replace those changes.
+        “{request.gistTitle}” looks like it contains {request.findings.length === 1 ? 'a' : ''}{' '}
+        {request.findings.length === 1 ? 'secret' : 'secrets'}. Nothing has been sent to GitHub yet.
       </p>
+      <ul className="max-h-48 overflow-auto border border-menu-border" aria-label="Findings">
+        {request.findings.map((finding) => (
+          <li key={`${finding.filename}:${finding.line}:${finding.hash}`} className="px-2 py-1">
+            <strong>{finding.label}</strong>{' '}
+            <span className="text-muted">
+              {finding.filename}, line {finding.line} (<code>{finding.preview}</code>)
+              {finding.confidence === 'low' ? ', may be a false alarm' : ''}
+            </span>
+          </li>
+        ))}
+      </ul>
       <p className="text-muted">
-        Your edits are safe as a local draft. Cancel to review first; a side-by-side diff arrives in
-        a later update.
+        GitHub scans secret gists too and treats leaked keys as public. Every save stays in the
+        gist’s history, even if you remove the secret later.
       </p>
+      {request.isPublic && (
+        <label className="flex items-start gap-2 border border-warning px-2 py-1.5 text-warning">
+          <input
+            type="checkbox"
+            checked={acknowledged}
+            onChange={(e) => setAcknowledged(e.target.checked)}
+            className="mt-0.5"
+          />
+          <span>
+            This gist is <strong>public</strong>: anyone can find it. I understand the secret will
+            be exposed.
+          </span>
+        </label>
+      )}
     </Modal>
   );
 }
@@ -337,7 +387,7 @@ export function DialogHost() {
       return <PromptDialog key={current.title + current.initial} request={current} />;
     case 'confirm':
       return <ConfirmDialog request={current} />;
-    case 'conflict':
-      return <ConflictDialog request={current} />;
+    case 'secrets':
+      return <SecretsDialog request={current} />;
   }
 }

@@ -17,6 +17,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { ContextMenu } from 'radix-ui';
 import { useRef, type KeyboardEvent } from 'react';
 import { Codicon } from '@/components/ui/Codicon';
+import { versionLabel } from '@/features/diff/version-label';
 import { ancestorKeys, fileKey } from '@/features/explorer/tree-model';
 import { useExplorer } from '@/features/explorer/explorer-store';
 import { db } from '@/lib/db/schema';
@@ -58,9 +59,21 @@ async function copyPath(tab: Tab): Promise<void> {
   }
 }
 
+const ICONS: Record<Tab['kind'], string> = {
+  settings: 'settings-gear',
+  welcome: 'info',
+  file: 'file-code',
+  diff: 'git-compare',
+  conflict: 'warning',
+};
+
 function tabLabel(tab: Tab): string {
   if (tab.kind === 'settings') return 'Settings';
   if (tab.kind === 'welcome') return 'Welcome';
+  if (tab.kind === 'conflict') return 'Resolve conflict';
+  if (tab.kind === 'diff') {
+    return `${tab.filename ?? ''} (${versionLabel(tab.from ?? null)} ↔ ${versionLabel(tab.to ?? 'current')})`;
+  }
   return tab.filename ?? '';
 }
 
@@ -79,8 +92,7 @@ function TabItem({
     id: tab.key,
   });
   const { activate, close, pin } = useTabs.getState();
-  const icon =
-    tab.kind === 'settings' ? 'settings-gear' : tab.kind === 'welcome' ? 'info' : 'file-code';
+  const icon = ICONS[tab.kind];
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.key === 'ArrowRight') focusNeighbour(1);

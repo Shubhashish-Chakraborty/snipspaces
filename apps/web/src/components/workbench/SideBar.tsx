@@ -1,4 +1,5 @@
 import { ExplorerView } from '@/features/explorer/ExplorerView';
+import { SearchView } from '@/features/search/SearchView';
 import { useWorkbenchStore, type ViewId } from '@/stores/workbench';
 
 const TITLES: Record<ViewId, string> = {
@@ -20,11 +21,7 @@ export function SideBar() {
       <div className="min-h-0 flex-1">
         {activeView === 'explorer' && <ExplorerView />}
         {activeView === 'favorites' && <ExplorerView starredOnly />}
-        {activeView === 'search' && (
-          <p className="px-5 py-2 text-muted">
-            Full-text search across all your gists arrives in Phase 2.
-          </p>
-        )}
+        {activeView === 'search' && <SearchView />}
       </div>
     </aside>
   );

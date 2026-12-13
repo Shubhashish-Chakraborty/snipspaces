@@ -5,9 +5,16 @@
 import { z } from 'zod';
 import { create } from 'zustand';
 
+export const DEFAULT_EDITOR_FONT = "'Cascadia Code', Consolas, Menlo, monospace";
+export const DEFAULT_UI_FONT = "'Segoe UI', system-ui, -apple-system, sans-serif";
+
+const fontFamily = (fallback: string) => z.string().trim().min(1).max(200).catch(fallback);
+
 export const settingsSchema = z.object({
   editorFontSize: z.number().int().min(8).max(40).catch(14),
+  editorFontFamily: fontFamily(DEFAULT_EDITOR_FONT),
   uiFontSize: z.number().int().min(11).max(18).catch(13),
+  uiFontFamily: fontFamily(DEFAULT_UI_FONT),
   fontLigatures: z.boolean().catch(false),
   tabSize: z.number().int().min(1).max(8).catch(2),
   insertSpaces: z.boolean().catch(true),

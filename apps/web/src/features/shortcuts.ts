@@ -2,51 +2,87 @@
  * Global keyboard shortcuts. This is their only handler: do not register the same keys again inside
  * Monaco, or one press runs the command twice.
  * Browsers reserve Ctrl/Cmd+W/T/N, so tab and gist commands use Alt (matched on `event.code`,
- * because Alt+letter produces special characters on macOS).
+ * because Alt+letter produces special characters on macOS). F1 opens the command palette where
+ * the browser keeps Ctrl/Cmd+Shift+P for itself (Firefox).
  * The full cross-browser verification is a Phase 3 task (docs/KEYBINDINGS.md).
  */
 import { useEffect } from 'react';
+import { useDialogs } from '@/stores/dialogs';
+import { usePalette, type PaletteMode } from '@/stores/palette';
 import { useTabs } from '@/stores/tabs';
 import { useWorkbenchStore } from '@/stores/workbench';
 import { newGist, saveActive } from './actions';
+import { focusExplorer, showSearch } from './navigation';
+import { isMac, keys } from './shortcut-keys';
 
-const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
-const mod = isMac ? '⌘' : 'Ctrl';
-
+/** Shown on the Welcome page. */
 export const SHORTCUTS = [
-  { label: 'Save to GitHub', keys: `${mod}+S` },
-  { label: 'New Gist', keys: 'Alt+N' },
-  { label: 'Close Tab', keys: 'Alt+W' },
-  { label: 'Toggle Side Bar', keys: `${mod}+B` },
+  { label: 'Command Palette', keys: `${keys.commands} or F1` },
+  { label: 'Go to File', keys: keys.quickOpen },
+  { label: 'Search in Gists', keys: keys.search },
+  { label: 'Save to GitHub', keys: keys.save },
+  { label: 'New Gist', keys: keys.newGist },
+  { label: 'Close Tab', keys: keys.closeTab },
+  { label: 'Toggle Side Bar', keys: keys.toggleSidebar },
+  { label: 'Focus Explorer', keys: keys.explorer },
   { label: 'Move between tabs', keys: '← / →' },
   { label: 'Rename in Explorer', keys: 'F2' },
 ] as const;
 
+interface Binding {
+  run: () => void;
+  /** Also works while a picker or dialog is open (switching pickers). */
+  picker?: PaletteMode;
+}
+
+function bindingFor(event: KeyboardEvent): Binding | null {
+  const primary = isMac ? event.metaKey : event.ctrlKey;
+  const plain = !event.altKey && !event.shiftKey;
+  const shifted = !event.altKey && event.shiftKey;
+  const alt = event.altKey && !primary && !event.shiftKey;
+  const picker = (mode: PaletteMode): Binding => ({
+    run: () => usePalette.getState().open(mode),
+    picker: mode,
+  });
+
+  if (event.code === 'F1' && !primary && plain) return picker('commands');
+  if (primary && shifted && event.code === 'KeyP') return picker('commands');
+  if (primary && plain && event.code === 'KeyP') return picker('files');
+  if (primary && shifted && event.code === 'KeyF') return { run: showSearch };
+  if (primary && shifted && event.code === 'KeyE') return { run: focusExplorer };
+  if (primary && plain && event.code === 'KeyS') return { run: () => void saveActive() };
+  if (primary && plain && event.code === 'KeyB') {
+    return {
+      run: () => {
+        const { sidebarVisible, setSidebarVisible } = useWorkbenchStore.getState();
+        setSidebarVisible(!sidebarVisible);
+      },
+    };
+  }
+  if (alt && event.code === 'KeyW') {
+    return {
+      run: () => {
+        const { activeKey, close } = useTabs.getState();
+        if (activeKey) close(activeKey);
+      },
+    };
+  }
+  if (alt && event.code === 'KeyN') return { run: () => void newGist() };
+  return null;
+}
+
 export function useGlobalShortcuts(): void {
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      const primary = isMac ? event.metaKey : event.ctrlKey;
-      let run: () => void;
-      if (primary && !event.altKey && !event.shiftKey && event.code === 'KeyS') {
-        run = () => void saveActive();
-      } else if (primary && !event.altKey && !event.shiftKey && event.code === 'KeyB') {
-        run = () => {
-          const { sidebarVisible, setSidebarVisible } = useWorkbenchStore.getState();
-          setSidebarVisible(!sidebarVisible);
-        };
-      } else if (event.altKey && !primary && !event.shiftKey && event.code === 'KeyW') {
-        run = () => {
-          const { activeKey, close } = useTabs.getState();
-          if (activeKey) close(activeKey);
-        };
-      } else if (event.altKey && !primary && !event.shiftKey && event.code === 'KeyN') {
-        run = () => void newGist();
-      } else {
-        return;
-      }
-      event.preventDefault(); // e.g. never show the browser's "Save page" dialog
+      const binding = bindingFor(event);
+      if (!binding) return;
+      event.preventDefault(); // e.g. never the browser's "Save page" or "Print" dialog
       event.stopPropagation(); // the editor must not act on the same key press
-      if (!event.repeat) run(); // holding the keys down runs it once
+      if (event.repeat) return; // holding the keys down runs it once
+      // A dialog is waiting for an answer: nothing happens behind it.
+      if (useDialogs.getState().current) return;
+      if (usePalette.getState().mode && !binding.picker) return;
+      binding.run();
     };
     window.addEventListener('keydown', onKeyDown, { capture: true });
     return () => window.removeEventListener('keydown', onKeyDown, { capture: true });

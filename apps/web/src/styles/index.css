@@ -48,6 +48,7 @@
   --warning: #cca700;
   --error: #f48771;
   --scrim: rgb(0 0 0 / 0.6);
+  --find-match-bg: #623315;
 }
 
 @media (prefers-color-scheme: light) {
@@ -90,6 +91,7 @@
     --warning: #8a6100;
     --error: #c72e0f;
     --scrim: rgb(0 0 0 / 0.4);
+    --find-match-bg: #f8c9a9;
   }
 }
 
@@ -132,6 +134,7 @@
   --warning: #8a6100;
   --error: #c72e0f;
   --scrim: rgb(0 0 0 / 0.4);
+  --find-match-bg: #f8c9a9;
 }
 
 @theme inline {
@@ -175,6 +178,7 @@
   --color-warning: var(--warning);
   --color-error: var(--error);
   --color-scrim: var(--scrim);
+  --color-find-match: var(--find-match-bg);
 }
 
 @layer base {
@@ -186,8 +190,9 @@
 
   body {
     margin: 0;
-    font-family: var(--font-ui);
-    font-size: 13px;
+    /* Both can be changed in Settings. */
+    font-family: var(--ui-font-family, var(--font-ui));
+    font-size: var(--ui-font-size, 13px);
     line-height: 1.4;
     color: var(--fg);
     background: var(--editor-bg);
@@ -214,5 +219,90 @@
       transition-duration: 0.01ms !important;
       scroll-behavior: auto !important;
     }
+  }
+}
+
+/* Markdown preview: headings, lists, code and tables (the CSS reset removes their defaults). */
+@layer components {
+  .markdown-body {
+    line-height: 1.6;
+    font-size: 14px;
+    overflow-wrap: anywhere;
+  }
+  .markdown-body > * + * {
+    margin-top: 0.75rem;
+  }
+  .markdown-body h1,
+  .markdown-body h2,
+  .markdown-body h3,
+  .markdown-body h4,
+  .markdown-body h5,
+  .markdown-body h6 {
+    font-weight: 600;
+    line-height: 1.3;
+    margin-top: 1.25rem;
+  }
+  .markdown-body h1 {
+    font-size: 1.8em;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 0.3rem;
+  }
+  .markdown-body h2 {
+    font-size: 1.4em;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 0.2rem;
+  }
+  .markdown-body h3 {
+    font-size: 1.15em;
+  }
+  .markdown-body ul {
+    list-style: disc;
+    padding-left: 1.5rem;
+  }
+  .markdown-body ol {
+    list-style: decimal;
+    padding-left: 1.5rem;
+  }
+  .markdown-body li.task-list-item {
+    list-style: none;
+    margin-left: -1.2rem;
+  }
+  .markdown-body blockquote {
+    border-left: 3px solid var(--border);
+    color: var(--muted-fg);
+    padding-left: 0.75rem;
+  }
+  .markdown-body code {
+    font-family: var(--font-mono);
+    background: var(--sidebar-bg);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    padding: 0 0.25rem;
+    font-size: 0.92em;
+  }
+  .markdown-body pre {
+    background: var(--sidebar-bg);
+    border: 1px solid var(--border);
+    padding: 0.6rem 0.8rem;
+    overflow-x: auto;
+  }
+  .markdown-body pre code {
+    border: 0;
+    padding: 0;
+    background: transparent;
+    overflow-wrap: normal;
+  }
+  .markdown-body table {
+    border-collapse: collapse;
+  }
+  .markdown-body th,
+  .markdown-body td {
+    border: 1px solid var(--border);
+    padding: 0.25rem 0.6rem;
+    text-align: left;
+  }
+  .markdown-body hr {
+    border: 0;
+    border-top: 1px solid var(--border);
   }
 }

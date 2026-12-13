@@ -5,6 +5,7 @@ import { SnipSpacesDB } from '@/lib/db/schema';
 import { SyncEngine, validateFilename } from './engine';
 import { ConflictError, EmptyFileError, GistDeletedError, ValidationError } from './errors';
 import { PRIORITY } from './governor';
+import { SecretsFoundError } from './secret-gate';
 import type { FileChange, GistResult, GitHubClient, ListResult } from './github-client';
 import { useSyncStatus } from './status';
 
@@ -25,6 +26,8 @@ interface RemoteGist {
   public: boolean;
   updatedAt: number;
   files: Record<string, string>;
+  /** Newest first. */
+  history: { sha: string; at: number; files: Record<string, string> }[];
 }
 
 class FakeGitHub implements GitHubClient {
@@ -40,7 +43,25 @@ class FakeGitHub implements GitHubClient {
 
   add(id: string, description: string, files: Record<string, string>, isPublic = false): void {
     this.clock += 1000;
-    this.gists.set(id, { id, description, public: isPublic, updatedAt: this.clock, files });
+    this.gists.set(id, {
+      id,
+      description,
+      public: isPublic,
+      updatedAt: this.clock,
+      files,
+      history: [],
+    });
+    this.commit(id);
+  }
+
+  commit(id: string): void {
+    const gist = this.gists.get(id);
+    if (!gist) return;
+    gist.history.unshift({
+      sha: fakeSha(`${id}:${gist.history.length}:${gist.updatedAt}`),
+      at: gist.updatedAt,
+      files: { ...gist.files },
+    });
   }
 
   touch(id: string, files: Record<string, string>): void {
@@ -49,7 +70,36 @@ class FakeGitHub implements GitHubClient {
     this.clock += 1000;
     gist.files = { ...gist.files, ...files };
     gist.updatedAt = this.clock;
+    this.commit(id);
   }
+
+  listCommits = async (id: string, page: number, etag: string | undefined) => {
+    this.calls.push(`commits:${id}:${page}${etag ? ':conditional' : ''}`);
+    const gist = this.gists.get(id);
+    if (!gist) return { status: 404 as const };
+    const slice = gist.history.slice((page - 1) * this.perPage, page * this.perPage);
+    const tag = `"${fakeSha(JSON.stringify(slice.map((r) => r.sha)))}"`;
+    if (etag === tag) return { status: 304 as const };
+    return {
+      status: 200 as const,
+      revisions: slice.map((r) => ({
+        sha: r.sha,
+        committedAt: new Date(r.at).toISOString(),
+        additions: 1,
+        deletions: 0,
+      })),
+      etag: tag,
+      hasMore: gist.history.length > page * this.perPage,
+    };
+  };
+
+  getRevision = async (id: string, sha: string) => {
+    this.calls.push(`revision:${id}`);
+    const gist = this.gists.get(id);
+    const revision = gist?.history.find((r) => r.sha === sha);
+    if (!gist || !revision) throw new Error('404');
+    return this.json({ ...gist, files: revision.files, updatedAt: revision.at }, true);
+  };
 
   json(gist: RemoteGist, withContent: boolean): GistDetail {
     const iso = new Date(gist.updatedAt).toISOString().replace('.000Z', 'Z');
@@ -154,6 +204,7 @@ class FakeGitHub implements GitHubClient {
     if (body.description !== undefined) gist.description = body.description;
     this.clock += 1000;
     gist.updatedAt = this.clock;
+    this.commit(id);
     return this.json(gist, true);
   };
 
@@ -362,7 +413,7 @@ describe('saveGist', () => {
     ]);
   });
 
-  it('detects a conflict when GitHub changed after the draft started, and force overwrites', async () => {
+  it('detects a conflict when GitHub changed after the draft started, and overwrites only the reviewed version', async () => {
     await engine.saveDraft('aaa1', 'nginx.conf', 'mine');
     github.touch('aaa1', { 'nginx.conf': 'theirs' });
     const error = await engine.saveGist('aaa1').catch((e: unknown) => e);
@@ -370,7 +421,9 @@ describe('saveGist', () => {
     expect(github.gists.get('aaa1')?.files['nginx.conf']).toBe('theirs');
     expect(await db.drafts.get(['aaa1', 'nginx.conf'])).toBeDefined();
 
-    await engine.saveGist('aaa1', { force: true });
+    const conflict = error as ConflictError;
+    expect(conflict.filenames).toEqual(['nginx.conf']);
+    await engine.saveGist('aaa1', { reviewedUpdatedAt: conflict.remoteUpdatedAt });
     expect(github.gists.get('aaa1')?.files['nginx.conf']).toBe('mine');
   });
 
@@ -466,6 +519,183 @@ describe('overlapping saves of one gist (double trigger, autosave + Ctrl+S)', ()
     // An editor still flushing under the old id writes to the new gist, not into the void.
     await engine.saveDraft(localId, 'a.md', 'typed late');
     expect((await db.drafts.get(['new0', 'a.md']))?.content).toBe('typed late');
+  });
+});
+
+describe('conflicts are about the files you edited', () => {
+  beforeEach(async () => {
+    seed();
+    await engine.syncList();
+    await engine.hydrate();
+    await engine.saveDraft('aaa1', 'nginx.conf', 'mine');
+  });
+
+  it('saves when GitHub only changed other files, and leaves those changes alone', async () => {
+    github.touch('aaa1', { 'README.md': '# theirs' });
+    expect(await engine.saveGist('aaa1')).toBe('saved');
+    expect(github.gists.get('aaa1')?.files).toEqual({
+      'nginx.conf': 'mine',
+      'README.md': '# theirs',
+    });
+  });
+
+  it('does not report a conflict after our own rename or move', async () => {
+    await engine.renameFile('aaa1', 'README.md', 'NOTES.md');
+    expect(await engine.moveGist('aaa1', ['Elsewhere'])).toEqual(['Work', 'Infra']);
+    expect(await engine.saveGist('aaa1')).toBe('saved');
+  });
+
+  it('refuses to overwrite a change made after the version that was reviewed', async () => {
+    github.touch('aaa1', { 'nginx.conf': 'theirs 1' });
+    const first = (await engine.saveGist('aaa1').catch((e: unknown) => e)) as ConflictError;
+    github.touch('aaa1', { 'nginx.conf': 'theirs 2' }); // changes again while reviewing
+    const second = await engine
+      .saveGist('aaa1', { reviewedUpdatedAt: first.remoteUpdatedAt })
+      .catch((e: unknown) => e);
+    expect(second).toBeInstanceOf(ConflictError);
+    expect(github.gists.get('aaa1')?.files['nginx.conf']).toBe('theirs 2');
+    expect((await db.files.get(['aaa1', 'nginx.conf']))?.content).toBe('theirs 2');
+  });
+
+  it('flags a conflict when the editor was still showing an older version', async () => {
+    await engine.discardDrafts('aaa1');
+    const shown = (await db.files.get(['aaa1', 'nginx.conf']))!;
+    const base = {
+      updatedAt: (await db.gists.get('aaa1'))!.updatedAt,
+      contentKey: shown.contentKey,
+    };
+    github.touch('aaa1', { 'nginx.conf': 'theirs' });
+    await engine.syncList({ full: true }); // the database moves on; the editor has not caught up
+    await engine.saveDraft('aaa1', 'nginx.conf', 'typed on top of the old text', base);
+    await expect(engine.saveGist('aaa1')).rejects.toBeInstanceOf(ConflictError);
+  });
+
+  it('rename sends no content: the unsaved text moves and is saved later', async () => {
+    await engine.renameFile('aaa1', 'nginx.conf', 'proxy.conf');
+    expect(github.gists.get('aaa1')?.files['proxy.conf']).toBe('server {}');
+    expect((await db.drafts.get(['aaa1', 'proxy.conf']))?.content).toBe('mine');
+    expect(await engine.saveGist('aaa1')).toBe('saved');
+    expect(github.gists.get('aaa1')?.files['proxy.conf']).toBe('mine');
+  });
+});
+
+describe('secret check before any write', () => {
+  // Assembled at runtime so no secret-shaped literal is committed.
+  const token = ['ghp', 'aB3dE5fG7hJ9kL1mN2pQ4rS6tU8vW0xYzC12'].join('_');
+
+  beforeEach(async () => {
+    seed();
+    await engine.syncList();
+    await engine.hydrate();
+  });
+
+  it('writes nothing until the user agrees, then remembers the answer', async () => {
+    await engine.saveDraft('aaa2', 'retry.ts', `const t = "${token}";`);
+    github.calls = [];
+    const error = (await engine.saveGist('aaa2').catch((e: unknown) => e)) as SecretsFoundError;
+    expect(error).toBeInstanceOf(SecretsFoundError);
+    expect(error.findings).toMatchObject([{ filename: 'retry.ts', line: 1, preview: 'ghp_…' }]);
+    expect(JSON.stringify(error.findings)).not.toContain(token);
+    expect(github.calls).toEqual([]);
+
+    await engine.dismissSecrets(error.findings.map((f) => f.hash));
+    expect(await engine.saveGist('aaa2')).toBe('saved');
+  });
+
+  it('does not carry a dismissal from a secret gist to a public copy', async () => {
+    await engine.saveDraft('aaa2', 'retry.ts', `const t = "${token}";`);
+    const error = (await engine.saveGist('aaa2').catch((e: unknown) => e)) as SecretsFoundError;
+    await engine.dismissSecrets(error.findings.map((f) => f.hash));
+    await engine.saveGist('aaa2');
+    github.calls = [];
+    const again = (await engine
+      .duplicateGist('aaa2', true)
+      .catch((e: unknown) => e)) as SecretsFoundError;
+    expect(again).toBeInstanceOf(SecretsFoundError);
+    expect(again.isPublic).toBe(true);
+    expect(github.calls).not.toContain('create');
+  });
+
+  it('checks new gists before creating them', async () => {
+    const id = await engine.createLocalGist({ description: 'x', filename: 'a.env', public: false });
+    await engine.saveDraft(id, 'a.env', `TOKEN=${token}`);
+    await expect(engine.saveGist(id)).rejects.toBeInstanceOf(SecretsFoundError);
+    expect(github.calls).not.toContain('create');
+  });
+});
+
+describe('moveGist and duplicateGist', () => {
+  beforeEach(async () => {
+    seed();
+    await engine.syncList();
+  });
+
+  it('rewrites only the folder path', async () => {
+    expect(await engine.moveGist('aaa1', ['Archive', '2026'])).toEqual(['Work', 'Infra']);
+    expect(github.gists.get('aaa1')?.description).toBe('Archive/2026/Nginx - proxy notes #ops');
+    expect(await engine.moveGist('aaa1', ['Archive', '2026'])).toBeNull();
+  });
+
+  it('explains when a move cannot be expressed', async () => {
+    github.add('aaa9', 'See https://example.test/x', { 'a.txt': 'a' });
+    await engine.syncList({ full: true });
+    await expect(engine.moveGist('aaa9', ['Work'])).rejects.toThrow(/contains a link/);
+  });
+
+  it('copies the files as shown, skipping binaries, with the chosen visibility', async () => {
+    await engine.saveDraft('aaa3', 'notes.txt', 'edited, not saved yet');
+    const { id, skipped } = await engine.duplicateGist('aaa3', true);
+    expect(skipped).toEqual(['logo.png']);
+    expect(github.gists.get(id)).toMatchObject({
+      public: true,
+      files: { 'notes.txt': 'edited, not saved yet' },
+    });
+    expect((await db.gists.get(id))?.public).toBe(true);
+    expect(github.gists.get('aaa3')?.files['notes.txt']).toBe('n');
+  });
+});
+
+describe('history', () => {
+  beforeEach(async () => {
+    seed();
+    github.touch('aaa2', { 'retry.ts': 'v2' });
+    github.touch('aaa2', { 'retry.ts': 'v3' });
+    await engine.syncList();
+  });
+
+  it('asks GitHub only when the gist changed, then revalidates with the ETag', async () => {
+    github.calls = [];
+    const first = await engine.history.load('aaa2');
+    expect(first.revisions).toHaveLength(2);
+    expect(first.hasMore).toBe(true);
+    await engine.history.load('aaa2');
+    expect(github.calls).toEqual(['commits:aaa2:1']);
+
+    github.touch('aaa2', { 'retry.ts': 'v4' });
+    await engine.syncList({ full: true });
+    github.calls = [];
+    expect((await engine.history.load('aaa2')).revisions).toHaveLength(2);
+    expect(github.calls).toEqual(['commits:aaa2:1:conditional']);
+  });
+
+  it('loads older pages and fetches each revision only once', async () => {
+    await engine.history.load('aaa2');
+    const all = await engine.history.loadMore('aaa2');
+    expect(all.revisions).toHaveLength(3);
+    expect(all.hasMore).toBe(false);
+    const oldest = all.revisions.at(-1)!;
+    github.calls = [];
+    expect((await engine.history.revision('aaa2', oldest.sha)).files['retry.ts']).toBe('export {}');
+    await engine.history.revision('aaa2', oldest.sha);
+    expect(github.calls).toEqual(['revision:aaa2']);
+  });
+
+  it('forgets revisions of a deleted gist', async () => {
+    const { revisions } = await engine.history.load('aaa2');
+    await engine.history.revision('aaa2', revisions[0]!.sha);
+    await engine.deleteGist('aaa2');
+    expect(await db.revisions.where('gistId').equals('aaa2').count()).toBe(0);
+    expect(await db.getMeta('history:aaa2')).toBeUndefined();
   });
 });
 

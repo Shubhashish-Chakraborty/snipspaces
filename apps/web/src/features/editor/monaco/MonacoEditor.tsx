@@ -6,6 +6,8 @@ import { useEffect, useLayoutEffect, useRef } from 'react';
 import type { Settings } from '@/stores/settings';
 import { useEditorStatus } from '@/stores/editor-status';
 import { useTabs } from '@/stores/tabs';
+import { editorBridge } from '../editor-bridge';
+import { baseOptions } from './options';
 import { languageFor, languageName, monaco } from './setup';
 
 const models = new Map<string, monaco.editor.ITextModel>();
@@ -63,14 +65,7 @@ export default function MonacoEditor(props: MonacoEditorProps) {
   useEffect(() => {
     if (!container.current) return;
     const editor = monaco.editor.create(container.current, {
-      automaticLayout: true,
-      bracketPairColorization: { enabled: true },
-      guides: { indentation: true, bracketPairs: true },
-      smoothScrolling: true,
-      scrollBeyondLastLine: false,
-      // Monaco defaults to 'dimmed' on Linux only: 40% opacity, below 4.5:1 contrast (D-044).
-      renderFinalNewline: 'on',
-      fontFamily: "'Cascadia Code', Consolas, Menlo, monospace",
+      ...baseOptions(callbacks.current.settings),
       ariaLabel: 'Editor',
     });
     editorRef.current = editor;
@@ -113,6 +108,28 @@ export default function MonacoEditor(props: MonacoEditorProps) {
       column: editor.getPosition()?.column ?? 1,
     });
     editor.focus();
+    return editorBridge.register({
+      tabKey: modelKey,
+      reveal: ({ line, column, length }) => {
+        const range = new monaco.Range(line, column, line, column + length);
+        editor.setSelection(range);
+        editor.revealRangeInCenter(range);
+        editor.focus();
+      },
+      goToLine: () => {
+        editor.focus();
+        void editor.getAction('editor.action.gotoLine')?.run();
+      },
+      format: () => void editor.getAction('editor.action.formatDocument')?.run(),
+      languages: () =>
+        monaco.languages.getLanguages().map(({ id }) => ({ id, name: languageName(id) })),
+      setLanguage: (id) => {
+        monaco.editor.setModelLanguage(model, id);
+        useEditorStatus.getState().set({ languageName: languageName(id) });
+        editor.focus();
+      },
+      focus: () => editor.focus(),
+    });
     // `value` is applied by the effect below; this effect only reacts to a different file.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [modelKey, filename]);
@@ -128,19 +145,11 @@ export default function MonacoEditor(props: MonacoEditorProps) {
 
   useEffect(() => {
     editorRef.current?.updateOptions({
+      ...baseOptions(settings),
       readOnly,
-      fontSize: settings.editorFontSize,
-      fontLigatures: settings.fontLigatures,
-      wordWrap: settings.wordWrap,
       minimap: { enabled: settings.minimap },
     });
-  }, [
-    readOnly,
-    settings.editorFontSize,
-    settings.fontLigatures,
-    settings.wordWrap,
-    settings.minimap,
-  ]);
+  }, [readOnly, settings]);
 
   useEffect(() => {
     const model = models.get(modelKey);

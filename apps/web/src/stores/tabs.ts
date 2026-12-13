@@ -11,14 +11,38 @@ export type SpecialTab = 'welcome' | 'settings';
 
 export interface Tab {
   key: string;
-  kind: 'file' | SpecialTab;
+  kind: 'file' | 'diff' | 'conflict' | SpecialTab;
   gistId?: string;
   filename?: string;
   preview: boolean;
+  /** Diff tabs: the older revision (null: the file did not exist yet). */
+  from?: string | null;
+  /** Diff tabs: a revision sha, or 'current' for the content as it is now (drafts included). */
+  to?: string;
 }
 
 export function fileTabKey(gistId: string, filename: string): string {
   return `file:${gistId}/${filename}`;
+}
+
+export function diffTabKey(
+  gistId: string,
+  filename: string,
+  from: string | null,
+  to: string,
+): string {
+  return `diff:${gistId}/${filename}@${from ?? 'empty'}..${to}`;
+}
+
+export const conflictTabKey = (gistId: string) => `conflict:${gistId}`;
+
+/** The tab's key after its gist or file name changed. */
+function keyFor(tab: Tab): string {
+  const { kind, gistId = '', filename = '' } = tab;
+  if (kind === 'file') return fileTabKey(gistId, filename);
+  if (kind === 'diff') return diffTabKey(gistId, filename, tab.from ?? null, tab.to ?? 'current');
+  if (kind === 'conflict') return conflictTabKey(gistId);
+  return kind;
 }
 
 /** Gist ids never contain '/', so the first '/' separates id and filename. */
@@ -36,6 +60,8 @@ interface TabsState {
   restored: boolean;
   openFile: (gistId: string, filename: string, options?: { preview?: boolean }) => void;
   openSpecial: (kind: SpecialTab) => void;
+  openDiff: (gistId: string, filename: string, from: string | null, to: string) => void;
+  openConflict: (gistId: string) => void;
   activate: (key: string) => void;
   pin: (key: string) => void;
   close: (key: string) => void;
@@ -49,6 +75,30 @@ interface TabsState {
   restore: () => Promise<void>;
 }
 
+/**
+ * Opening a tab: focus it if it exists (a non-preview open pins it), otherwise put it next to the
+ * active tab. A new preview tab replaces the current preview tab.
+ */
+function withTab(state: { tabs: Tab[]; activeKey: string | null }, tab: Tab) {
+  const { tabs, activeKey } = state;
+  if (tabs.some((t) => t.key === tab.key)) {
+    return {
+      tabs: tab.preview
+        ? tabs
+        : tabs.map((t) => (t.key === tab.key ? { ...t, preview: false } : t)),
+      activeKey: tab.key,
+    };
+  }
+  const previewIndex = tabs.findIndex((t) => t.preview);
+  if (tab.preview && previewIndex !== -1) {
+    return { tabs: tabs.map((t, i) => (i === previewIndex ? tab : t)), activeKey: tab.key };
+  }
+  const next = [...tabs];
+  const activeIndex = tabs.findIndex((t) => t.key === activeKey);
+  next.splice(activeIndex === -1 ? next.length : activeIndex + 1, 0, tab);
+  return { tabs: next, activeKey: tab.key };
+}
+
 export const useTabs = create<TabsState>()((set, get) => ({
   tabs: [],
   activeKey: null,
@@ -57,33 +107,20 @@ export const useTabs = create<TabsState>()((set, get) => ({
   openFile(gistId, filename, options = {}) {
     const preview = options.preview ?? false;
     const key = fileTabKey(gistId, filename);
-    const { tabs } = get();
-    const existing = tabs.find((t) => t.key === key);
-    if (existing) {
-      set({
-        tabs: preview ? tabs : tabs.map((t) => (t.key === key ? { ...t, preview: false } : t)),
-        activeKey: key,
-      });
-      return;
-    }
-    const tab: Tab = { key, kind: 'file', gistId, filename, preview };
-    const previewIndex = tabs.findIndex((t) => t.preview);
-    const activeIndex = tabs.findIndex((t) => t.key === get().activeKey);
-    let next: Tab[];
-    if (preview && previewIndex !== -1) {
-      next = tabs.map((t, i) => (i === previewIndex ? tab : t));
-    } else {
-      next = [...tabs];
-      next.splice(activeIndex === -1 ? next.length : activeIndex + 1, 0, tab);
-    }
-    set({ tabs: next, activeKey: key });
+    set(withTab(get(), { key, kind: 'file', gistId, filename, preview }));
   },
 
   openSpecial(kind) {
-    const { tabs } = get();
-    if (!tabs.some((t) => t.key === kind))
-      set({ tabs: [...tabs, { key: kind, kind, preview: false }] });
-    set({ activeKey: kind });
+    set(withTab(get(), { key: kind, kind, preview: false }));
+  },
+
+  openDiff(gistId, filename, from, to) {
+    const key = diffTabKey(gistId, filename, from, to);
+    set(withTab(get(), { key, kind: 'diff', gistId, filename, from, to, preview: true }));
+  },
+
+  openConflict(gistId) {
+    set(withTab(get(), { key: conflictTabKey(gistId), kind: 'conflict', gistId, preview: false }));
   },
 
   activate(key) {
@@ -123,16 +160,15 @@ export const useTabs = create<TabsState>()((set, get) => ({
 
   remapGist(from, to) {
     const { tabs, activeKey } = get();
-    const remapped = tabs.map((t) =>
-      t.kind === 'file' && t.gistId === from && t.filename !== undefined
-        ? { ...t, gistId: to, key: fileTabKey(to, t.filename) }
-        : t,
-    );
-    const active = activeKey ? parseFileTabKey(activeKey) : null;
-    set({
-      tabs: remapped,
-      activeKey: active?.gistId === from ? fileTabKey(to, active.filename) : activeKey,
+    let nextActive = activeKey;
+    const remapped = tabs.map((tab) => {
+      if (tab.gistId !== from) return tab;
+      const moved = { ...tab, gistId: to };
+      moved.key = keyFor(moved);
+      if (tab.key === activeKey) nextActive = moved.key;
+      return moved;
     });
+    set({ tabs: remapped, activeKey: nextActive });
   },
 
   removeGist(gistId) {
@@ -161,6 +197,8 @@ export const useTabs = create<TabsState>()((set, get) => ({
         preview: t.preview,
         ...(t.gistId !== undefined ? { gistId: t.gistId } : {}),
         ...(t.filename !== undefined ? { filename: t.filename } : {}),
+        ...(t.from !== undefined ? { from: t.from } : {}),
+        ...(t.to !== undefined ? { to: t.to } : {}),
       }));
       set({ tabs, activeKey: parsed.data.activeKey });
     }
@@ -172,9 +210,11 @@ const savedTabsSchema = z.object({
   tabs: z.array(
     z.object({
       key: z.string(),
-      kind: z.enum(['file', 'welcome', 'settings']),
+      kind: z.enum(['file', 'diff', 'conflict', 'welcome', 'settings']),
       gistId: z.string().optional(),
       filename: z.string().optional(),
+      from: z.string().nullable().optional(),
+      to: z.string().optional(),
       preview: z.boolean(),
     }),
   ),

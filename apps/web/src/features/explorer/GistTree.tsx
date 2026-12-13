@@ -3,7 +3,20 @@
  * Keyboard: ↑/↓, ←/→ (collapse/parent, expand/first child), Home/End, Enter (open pinned / toggle),
  * Space (preview), type-ahead, F2 (rename), Delete. Focus stays on the tree; the active row is
  * announced with aria-activedescendant (rows outside the viewport are not rendered).
+ * Gists can be dragged onto folders; keyboard users use "Move to Folder…".
  */
+import {
+  DndContext,
+  DragOverlay,
+  PointerSensor,
+  pointerWithin,
+  useDraggable,
+  useDroppable,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+  type DragOverEvent,
+} from '@dnd-kit/core';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { ContextMenu } from 'radix-ui';
 import {
@@ -12,8 +25,11 @@ import {
   useMemo,
   useRef,
   useState,
+  type ComponentPropsWithoutRef,
+  type ComponentPropsWithRef,
   type KeyboardEvent,
   type MouseEvent,
+  type RefObject,
 } from 'react';
 import { Codicon } from '@/components/ui/Codicon';
 import { visibilityOf } from '@/components/ui/visibility';
@@ -71,6 +87,30 @@ export function GistTree({ nodes, label, expandAll, emptyMessage }: GistTreeProp
   useEffect(() => {
     if (selectedIndex !== -1) virtualizer.scrollToIndex(selectedIndex, { align: 'auto' });
   }, [selectedIndex, virtualizer]);
+
+  // Dragging a gist: any row stands for a folder (a gist or file row means "its folder").
+  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }));
+  const [drag, setDrag] = useState<{ title: string; over: string | null } | null>(null);
+  const gistFolders = new Map(
+    rows.flatMap((r) =>
+      r.node.kind === 'gist' ? [[r.node.gist.id, r.node.gist.parsed.folders]] : [],
+    ),
+  );
+  const foldersOf = (node: TreeNode): string[] =>
+    node.kind === 'folder'
+      ? node.path
+      : node.kind === 'gist'
+        ? node.gist.parsed.folders
+        : (gistFolders.get(node.gistId) ?? []);
+  const overFolders = (event: DragOverEvent | DragEndEvent) =>
+    event.over?.data.current?.folders as string[] | undefined;
+
+  const onDragEnd = (event: DragEndEvent) => {
+    setDrag(null);
+    const gistId = event.active.data.current?.gistId as string | undefined;
+    const folders = overFolders(event);
+    if (gistId && folders) void actions.moveGist(gistId, folders);
+  };
 
   const activate = (row: TreeRow, preview: boolean) => {
     const { node } = row;
@@ -152,74 +192,145 @@ export function GistTree({ nodes, label, expandAll, emptyMessage }: GistTreeProp
 
   const activeRow = rows[focusIndex];
   return (
-    <ContextMenu.Root modal={false}>
-      <ContextMenu.Trigger asChild>
-        <div
-          ref={scrollRef}
-          role="tree"
-          aria-label={label}
-          tabIndex={0}
-          aria-activedescendant={activeRow ? rowId(activeRow.node.key) : undefined}
-          onKeyDown={onKeyDown}
-          onContextMenu={onContextMenu}
-          onFocus={() => {
-            if (selected === null && rows[0]) select(rows[0].node.key);
-          }}
-          className="group/tree h-full overflow-auto outline-none"
-        >
-          <div className="relative w-full" style={{ height: virtualizer.getTotalSize() }}>
-            {virtualizer.getVirtualItems().map((item) => {
-              const row = rows[item.index];
-              if (!row) return null;
-              const { node } = row;
-              const isFocused = item.index === focusIndex;
-              const isOpen =
-                node.kind === 'file' && activeTabKey === fileKey(node.gistId, node.filename);
-              return (
-                // Keyboard interaction lives on the tree element (aria-activedescendant pattern), so
-                // rows are deliberately not focusable and only need pointer handlers.
-                // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/interactive-supports-focus
-                <div
-                  key={node.key}
-                  id={rowId(node.key)}
-                  data-row-key={node.key}
-                  role="treeitem"
-                  aria-level={row.level}
-                  aria-posinset={row.posInSet}
-                  aria-setsize={row.setSize}
-                  aria-expanded={row.expanded}
-                  aria-selected={isFocused}
-                  className={`absolute top-0 left-0 flex w-full cursor-pointer items-center gap-1 pr-2 select-none ${
-                    isFocused
-                      ? 'bg-list-hover group-focus-within/tree:bg-list-active group-focus-within/tree:text-list-active-fg group-focus-within/tree:outline group-focus-within/tree:outline-1 group-focus-within/tree:-outline-offset-1 group-focus-within/tree:outline-focus'
-                      : isOpen
-                        ? 'bg-list-hover'
-                        : 'hover:bg-list-hover'
-                  }`}
-                  style={{
-                    height: ROW_HEIGHT,
-                    transform: `translateY(${item.start}px)`,
-                    paddingLeft: (row.level - 1) * INDENT + 8,
-                  }}
-                  onClick={() => activate(row, true)}
-                  onDoubleClick={() => {
-                    if (node.kind === 'file')
-                      useTabs.getState().openFile(node.gistId, node.filename, { preview: false });
-                  }}
-                >
-                  <TreeRowContent row={row} />
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      </ContextMenu.Trigger>
-      <ContextMenu.Portal>
-        <ContextMenu.Content className={menuContent}>
-          {menuRow && <RowMenu row={menuRow} />}
-        </ContextMenu.Content>
-      </ContextMenu.Portal>
-    </ContextMenu.Root>
+    <DndContext
+      sensors={sensors}
+      collisionDetection={pointerWithin}
+      onDragStart={(event) => {
+        const data = event.active.data.current as { title?: string } | undefined;
+        setDrag({ title: data?.title ?? '', over: null });
+      }}
+      onDragOver={(event) =>
+        setDrag((d) => d && { ...d, over: overFolders(event)?.join('/') ?? null })
+      }
+      onDragCancel={() => setDrag(null)}
+      onDragEnd={onDragEnd}
+    >
+      <ContextMenu.Root modal={false}>
+        <ContextMenu.Trigger asChild>
+          <RootDropZone
+            scrollRef={scrollRef}
+            active={drag !== null && drag.over === ''}
+            role="tree"
+            aria-label={label}
+            tabIndex={0}
+            aria-activedescendant={activeRow ? rowId(activeRow.node.key) : undefined}
+            onKeyDown={onKeyDown}
+            onContextMenu={onContextMenu}
+            onFocus={() => {
+              if (selected === null && rows[0]) select(rows[0].node.key);
+            }}
+          >
+            <div className="relative w-full" style={{ height: virtualizer.getTotalSize() }}>
+              {virtualizer.getVirtualItems().map((item) => {
+                const row = rows[item.index];
+                if (!row) return null;
+                const { node } = row;
+                const isFocused = item.index === focusIndex;
+                const isOpen =
+                  node.kind === 'file' && activeTabKey === fileKey(node.gistId, node.filename);
+                return (
+                  // Keyboard interaction lives on the tree element (aria-activedescendant pattern), so
+                  // rows are deliberately not focusable and only need pointer handlers.
+                  <Row
+                    key={node.key}
+                    node={node}
+                    folders={foldersOf(node)}
+                    id={rowId(node.key)}
+                    data-row-key={node.key}
+                    role="treeitem"
+                    aria-level={row.level}
+                    aria-posinset={row.posInSet}
+                    aria-setsize={row.setSize}
+                    aria-expanded={row.expanded}
+                    aria-selected={isFocused}
+                    className={`absolute left-0 flex w-full cursor-pointer items-center gap-1 pr-2 select-none ${
+                      node.kind === 'folder' && drag?.over === node.path.join('/')
+                        ? 'bg-list-active text-list-active-fg'
+                        : isFocused
+                          ? 'bg-list-hover group-focus-within/tree:bg-list-active group-focus-within/tree:text-list-active-fg group-focus-within/tree:outline group-focus-within/tree:outline-1 group-focus-within/tree:-outline-offset-1 group-focus-within/tree:outline-focus'
+                          : isOpen
+                            ? 'bg-list-hover'
+                            : 'hover:bg-list-hover'
+                    }`}
+                    style={{
+                      height: ROW_HEIGHT,
+                      // Not a transform: drag and drop measures rows ignoring CSS transforms.
+                      top: item.start,
+                      paddingLeft: (row.level - 1) * INDENT + 8,
+                    }}
+                    onClick={() => activate(row, true)}
+                    onDoubleClick={() => {
+                      if (node.kind === 'file')
+                        useTabs.getState().openFile(node.gistId, node.filename, { preview: false });
+                    }}
+                  >
+                    <TreeRowContent row={row} />
+                  </Row>
+                );
+              })}
+            </div>
+          </RootDropZone>
+        </ContextMenu.Trigger>
+        <ContextMenu.Portal>
+          <ContextMenu.Content className={menuContent}>
+            {menuRow && <RowMenu row={menuRow} />}
+          </ContextMenu.Content>
+        </ContextMenu.Portal>
+      </ContextMenu.Root>
+      <DragOverlay dropAnimation={null}>
+        {drag && (
+          <span className="inline-block border border-focus bg-menu px-2 text-menu-fg">
+            {drag.title}
+          </span>
+        )}
+      </DragOverlay>
+    </DndContext>
+  );
+}
+
+/** The tree element; dropping on its empty space moves a gist to the top level. */
+function RootDropZone({
+  scrollRef,
+  active,
+  ...props
+}: ComponentPropsWithRef<'div'> & {
+  scrollRef: RefObject<HTMLDivElement | null>;
+  active: boolean;
+}) {
+  const { setNodeRef } = useDroppable({ id: 'drop:root', data: { folders: [] as string[] } });
+  return (
+    <div
+      {...props}
+      ref={(element) => {
+        scrollRef.current = element;
+        setNodeRef(element);
+      }}
+      className={`group/tree h-full overflow-auto outline-none ${active ? 'bg-list-hover' : ''}`}
+    />
+  );
+}
+
+/** One row: gists can be dragged; every row accepts a drop into its folder. */
+function Row({
+  node,
+  folders,
+  ...props
+}: ComponentPropsWithoutRef<'div'> & { node: TreeNode; folders: string[] }) {
+  const draggable = useDraggable({
+    id: node.key,
+    disabled: node.kind !== 'gist',
+    data: node.kind === 'gist' ? { gistId: node.gist.id, title: node.title } : {},
+  });
+  const droppable = useDroppable({ id: `drop:${node.key}`, data: { folders } });
+  return (
+    <div
+      {...props}
+      {...draggable.listeners}
+      ref={(element) => {
+        draggable.setNodeRef(element);
+        droppable.setNodeRef(element);
+      }}
+    />
   );
 }
 
@@ -340,6 +451,22 @@ function RowMenu({ row }: { row: TreeRow }) {
         >
           {gist.starred ? 'Unstar' : 'Star'}
         </ContextMenu.Item>
+        <ContextMenu.Item className={menuItem} onSelect={() => void actions.moveToFolder(gist.id)}>
+          Move to Folder…
+        </ContextMenu.Item>
+        <ContextMenu.Item
+          className={menuItem}
+          onSelect={() => void actions.duplicateGist(gist.id, false)}
+        >
+          Duplicate as Secret…
+        </ContextMenu.Item>
+        <ContextMenu.Item
+          className={menuItem}
+          onSelect={() => void actions.duplicateGist(gist.id, true)}
+        >
+          Duplicate as Public…
+        </ContextMenu.Item>
+        <ContextMenu.Separator className={separator} />
         <ContextMenu.Item
           className={menuItem}
           disabled={!gist.htmlUrl}

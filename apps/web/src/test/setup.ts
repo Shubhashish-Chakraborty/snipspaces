@@ -17,6 +17,21 @@ class ResizeObserverStub {
 if (!('ResizeObserver' in globalThis))
   Object.assign(globalThis, { ResizeObserver: ResizeObserverStub });
 
+// jsdom lacks modal dialogs and scrolling; opening, closing and a no-op are enough for tests.
+if (!('showModal' in HTMLDialogElement.prototype)) {
+  Object.assign(HTMLDialogElement.prototype, {
+    showModal(this: HTMLDialogElement) {
+      this.open = true;
+    },
+    close(this: HTMLDialogElement) {
+      this.open = false;
+    },
+  });
+}
+if (!('scrollIntoView' in Element.prototype)) {
+  Object.assign(Element.prototype, { scrollIntoView: () => undefined });
+}
+
 // Without layout, the virtualizer measures a 0 px viewport and renders no rows. Component tests
 // assert on content, so render every row; real virtualization is exercised by the e2e suite.
 vi.mock('@tanstack/react-virtual', () => ({

@@ -7,9 +7,11 @@
  *   removed (or kept as "Deleted on GitHub" when they have local drafts).
  * - hydrate: text files up to 512 KB fetched through the raw queue (no REST quota), newest first.
  * - writes: save (conditional GET first, conflict detection, PATCH only changed files), create,
- *   delete, rename, add/delete file, description, star.
+ *   delete, rename, add/delete file, description, move, duplicate, star. Every write that sends
+ *   content passes the secret check first.
+ * - history: see history.ts.
  */
-import { parseDescription } from '@snipspaces/shared/description';
+import { moveToFolders, parseDescription } from '@snipspaces/shared/description';
 import type { GistDetail, GistSummary } from '@snipspaces/shared/github-schemas';
 import { blobShaFromRawUrl } from '@snipspaces/shared/raw-url';
 import { AuthRequiredError, describeError, NetworkError } from '@/lib/api/http';
@@ -21,6 +23,9 @@ import {
   GistDeletedError,
   ValidationError,
 } from './errors';
+import { HistoryStore } from './history';
+import { DISMISSALS_KEY, findNewSecrets, SecretsFoundError } from './secret-gate';
+import { isTextFile } from './text-files';
 import { PRIORITY, RateLimitError, type Priority } from './governor';
 import type { FileChange, GitHubClient } from './github-client';
 import { setSyncStatus, useSyncStatus } from './status';
@@ -35,14 +40,6 @@ interface PageMeta {
   etag: string | null;
   ids: string[];
   lastPage: number;
-}
-
-const BINARY_TYPE =
-  /^(image|audio|video|font)\/|^application\/(octet-stream|pdf|zip|x-tar|gzip|x-7z|wasm|vnd\.)/;
-
-/** Whether a file can be shown as text in the editor. */
-export function isTextFile(file: Pick<FileMeta, 'type' | 'filename'>): boolean {
-  return !BINARY_TYPE.test(file.type);
 }
 
 export function contentKeyFor(rawUrl: string, updatedAt: string, filename: string): string {
@@ -101,6 +98,35 @@ function toGistRecord(
 
 export type SaveResult = 'saved' | 'unchanged' | { createdId: string };
 
+export interface SaveOptions {
+  reviewedUpdatedAt?: string;
+}
+
+/** Drafted files whose version on GitHub is no longer the one the edit started from. */
+export function conflictedFiles(gist: GistRecord, drafts: DraftRecord[]): string[] {
+  const keys = new Map(gist.files.map((f) => [f.filename, f.contentKey]));
+  return drafts
+    .filter((draft) => {
+      if (draft.isNew) return keys.has(draft.filename);
+      if (draft.baseUpdatedAt === gist.updatedAt) return false;
+      // The gist changed, but maybe not this file (our own rename, move or delete, for example).
+      return (
+        draft.baseContentKey === undefined || keys.get(draft.filename) !== draft.baseContentKey
+      );
+    })
+    .map((draft) => draft.filename);
+}
+
+/** The draft, now based on the version of the gist that was just written. */
+function rebase(draft: DraftRecord, gist: GistRecord): DraftRecord {
+  const contentKey = gist.files.find((f) => f.filename === draft.filename)?.contentKey;
+  const next: DraftRecord = { ...draft, baseUpdatedAt: gist.updatedAt };
+  delete next.isNew;
+  delete next.baseContentKey;
+  if (contentKey !== undefined) next.baseContentKey = contentKey;
+  return next;
+}
+
 interface Listener {
   gistReplaced?: (from: string, to: string) => void;
   gistRemoved?: (id: string) => void;
@@ -115,6 +141,7 @@ export interface OpenResult {
 export class SyncEngine {
   readonly db: SnipSpacesDB;
   readonly client: GitHubClient;
+  readonly history: HistoryStore;
   readonly #now: () => number;
   #listeners = new Set<Listener>();
   #syncing: Promise<void> | null = null;
@@ -130,6 +157,7 @@ export class SyncEngine {
   constructor(db: SnipSpacesDB, client: GitHubClient, options: { now?: () => number } = {}) {
     this.db = db;
     this.client = client;
+    this.history = new HistoryStore(db, client);
     this.#now = options.now ?? Date.now;
   }
 
@@ -343,7 +371,10 @@ export class SyncEngine {
         removed.push(gist.id);
       }
     });
-    removed.forEach((id) => this.#emitRemoved(id));
+    for (const id of removed) {
+      await this.history.forget(id);
+      this.#emitRemoved(id);
+    }
   }
 
   async #syncStarred(priority: Priority): Promise<void> {
@@ -498,7 +529,13 @@ export class SyncEngine {
   // ---------------------------------------------------------------- drafts
 
   /** Called (debounced) on every edit. Removes the draft when content matches the saved version. */
-  async saveDraft(id: string, filename: string, content: string): Promise<void> {
+  async saveDraft(
+    id: string,
+    filename: string,
+    content: string,
+    /** The version shown in the editor, if it may lag behind the database. */
+    base?: { updatedAt: string; contentKey: string },
+  ): Promise<void> {
     // An editor may still be flushing under the old id just after the gist got its real one.
     const gistId = this.#currentId(id);
     await this.db.transaction('rw', [this.db.gists, this.db.files, this.db.drafts], async () => {
@@ -515,12 +552,17 @@ export class SyncEngine {
       }
       const gist = await this.db.gists.get(gistId);
       if (!gist) return;
+      // A new file has no earlier version on GitHub to conflict with.
+      const baseContentKey = existing
+        ? existing.baseContentKey
+        : (base?.contentKey ?? file?.contentKey);
       const draft: DraftRecord = {
         gistId,
         filename,
         content,
-        baseUpdatedAt: existing?.baseUpdatedAt ?? gist.updatedAt,
+        baseUpdatedAt: existing?.baseUpdatedAt ?? base?.updatedAt ?? gist.updatedAt,
         updatedAt: this.#now(),
+        ...(baseContentKey !== undefined && !existing?.isNew ? { baseContentKey } : {}),
         ...(existing?.isNew ? { isNew: true as const } : {}),
       };
       await this.db.drafts.put(draft);
@@ -548,9 +590,10 @@ export class SyncEngine {
 
   /**
    * Saves every draft of a gist in one PATCH (or creates the gist if it only exists locally).
-   * `force` skips conflict detection (the user chose "Overwrite").
+   * `reviewedUpdatedAt`: the version of the gist on GitHub the user has seen while resolving a
+   * conflict. Saving proceeds only if GitHub is still at exactly that version.
    */
-  saveGist(gistId: string, options: { force?: boolean } = {}): Promise<SaveResult> {
+  saveGist(gistId: string, options: SaveOptions = {}): Promise<SaveResult> {
     // A second trigger (autosave plus Ctrl+S, context menu) waits for the first, then saves only
     // what is still unsaved. Overlapping saves could create the same new gist twice.
     const previous = this.#saves.get(gistId) ?? Promise.resolve();
@@ -563,15 +606,19 @@ export class SyncEngine {
     });
   }
 
-  #saveNow(gistId: string, options: { force?: boolean }): Promise<SaveResult> {
+  #saveNow(gistId: string, options: SaveOptions): Promise<SaveResult> {
     return this.#withSaving(gistId, async () => {
       const gist = await this.db.gists.get(gistId);
       if (!gist) throw new ValidationError('This gist is no longer available.');
       const drafts = await this.db.drafts.where('gistId').equals(gistId).toArray();
       const empty = drafts.filter((d) => d.content.length === 0).map((d) => d.filename);
       if (empty.length > 0) throw new EmptyFileError(empty);
-      if (gist.localOnly) return this.#createFromLocal(gist, drafts);
       if (gist.deletedRemotely) throw new GistDeletedError(gistId);
+      await this.#assertNoSecrets(
+        Object.fromEntries(drafts.map((d) => [d.filename, d.content])),
+        gist.public,
+      );
+      if (gist.localOnly) return this.#createFromLocal(gist, drafts);
       if (drafts.length === 0) return 'unchanged';
 
       const fresh = await this.client.getGist(gistId, gist.detailEtag, PRIORITY.USER);
@@ -581,11 +628,9 @@ export class SyncEngine {
       }
       const current =
         fresh.status === 200 ? await this.#upsertDetail(fresh.gist, fresh.etag) : gist;
-      const remoteNames = new Set(current.files.map((f) => f.filename));
-      const conflicted = drafts.some((d) =>
-        d.isNew ? remoteNames.has(d.filename) : d.baseUpdatedAt !== current.updatedAt,
-      );
-      if (conflicted && !options.force) throw new ConflictError(gistId, current.updatedAt);
+      const conflicted = conflictedFiles(current, drafts);
+      if (conflicted.length > 0 && current.updatedAt !== options.reviewedUpdatedAt)
+        throw new ConflictError(gistId, current.updatedAt, conflicted);
 
       const files: Record<string, FileChange> = {};
       const written: Record<string, string> = {};
@@ -601,28 +646,34 @@ export class SyncEngine {
         return 'unchanged';
       }
       const detail = await this.client.updateGist(gistId, { files });
-      await this.#upsertDetail(detail, null, written);
-      await this.#settleDrafts(gistId, written, detail.updated_at);
+      const saved = await this.#upsertDetail(detail, null, written);
+      await this.#settleDrafts(saved, written);
       return 'saved';
     });
   }
 
+  /** Throws SecretsFoundError when `files` contain something the user has not agreed to save. */
+  async #assertNoSecrets(files: Record<string, string>, isPublic: boolean): Promise<void> {
+    const dismissed = new Set((await this.db.getMeta<string[]>(DISMISSALS_KEY)) ?? []);
+    const findings = await findNewSecrets(files, isPublic, dismissed);
+    if (findings.length > 0) throw new SecretsFoundError(isPublic, findings);
+  }
+
+  /** "Save anyway": remember these findings so they are not reported again. */
+  async dismissSecrets(hashes: string[]): Promise<void> {
+    const known = (await this.db.getMeta<string[]>(DISMISSALS_KEY)) ?? [];
+    await this.db.setMeta(DISMISSALS_KEY, [...new Set([...known, ...hashes])]);
+  }
+
   /** Deletes drafts that match what was saved; rebases drafts edited during the save. */
-  async #settleDrafts(
-    gistId: string,
-    written: Record<string, string>,
-    updatedAt: string,
-  ): Promise<void> {
+  async #settleDrafts(gist: GistRecord, written: Record<string, string>): Promise<void> {
     await this.db.transaction('rw', this.db.drafts, async () => {
-      const drafts = await this.db.drafts.where('gistId').equals(gistId).toArray();
+      const drafts = await this.db.drafts.where('gistId').equals(gist.id).toArray();
       for (const draft of drafts) {
         if (written[draft.filename] === draft.content)
-          await this.db.drafts.delete([gistId, draft.filename]);
-        else {
-          const rebased: DraftRecord = { ...draft, baseUpdatedAt: updatedAt };
-          delete rebased.isNew;
-          if (draft.isNew && written[draft.filename] === undefined) rebased.isNew = true;
-          await this.db.drafts.put(rebased);
+          await this.db.drafts.delete([gist.id, draft.filename]);
+        else if (written[draft.filename] !== undefined) {
+          await this.db.drafts.put(rebase(draft, gist));
         }
       }
     });
@@ -638,18 +689,15 @@ export class SyncEngine {
     });
     const written = Object.fromEntries(drafts.map((d) => [d.filename, d.content]));
     await this.db.transaction('rw', [this.db.gists, this.db.files, this.db.drafts], async () => {
-      await this.#upsertDetail(detail, null, written);
+      const created = await this.#upsertDetail(detail, null, written);
       // Text typed while the request was in flight stays as a draft of the new gist.
       const current = await this.db.drafts.where('gistId').equals(gist.id).toArray();
       for (const draft of current) {
         if (written[draft.filename] === draft.content) continue;
-        const moved: DraftRecord = {
-          ...draft,
-          gistId: detail.id,
-          baseUpdatedAt: detail.updated_at,
-        };
-        if (written[draft.filename] !== undefined) delete moved.isNew;
-        await this.db.drafts.put(moved);
+        const moved = { ...draft, gistId: created.id };
+        await this.db.drafts.put(
+          written[draft.filename] === undefined ? moved : rebase(moved, created),
+        );
       }
       await this.db.drafts.where('gistId').equals(gist.id).delete();
       await this.db.gists.delete(gist.id);
@@ -737,11 +785,87 @@ export class SyncEngine {
       return;
     }
     await this.#withSaving(gistId, async () => {
-      const change: FileChange = { filename: to, ...(draft ? { content: draft.content } : {}) };
-      const detail = await this.client.updateGist(gistId, { files: { [from]: change } });
-      await this.#upsertDetail(detail, null, draft ? { [to]: draft.content } : undefined);
-      if (draft) await this.db.drafts.delete([gistId, from]);
+      // Rename only. Unsaved text is not sent: it moves to the new name and is saved (with the
+      // conflict and secret checks) when the user saves.
+      const previous = await this.db.files.get([gistId, from]);
+      const detail = await this.client.updateGist(gistId, { files: { [from]: { filename: to } } });
+      await this.#upsertDetail(detail, null);
+      if (!draft) return;
+      await this.db.transaction('rw', [this.db.files, this.db.drafts], async () => {
+        const renamed = await this.db.files.get([gistId, to]);
+        // Keep the content shown for the file while the new name is being indexed.
+        if (renamed && previous?.content !== undefined && renamed.content === undefined) {
+          await this.db.files.put({
+            ...renamed,
+            content: previous.content,
+            truncated: previous.truncated,
+          });
+        }
+        await this.db.drafts.delete([gistId, from]);
+        await this.db.drafts.put({ ...draft, filename: to });
+      });
     });
+  }
+
+  /**
+   * Moves a gist to another virtual folder by rewriting its description.
+   * Returns the folders it was in, so the move can be undone.
+   */
+  async moveGist(gistId: string, folders: string[]): Promise<string[] | null> {
+    const gist = await this.db.gists.get(gistId);
+    if (!gist) return null;
+    const names = await this.#fileNames(gistId);
+    const description = moveToFolders(gist.description, folders, names[0] ?? gist.id);
+    if (description === null) {
+      throw new ValidationError(
+        'This gist cannot be put in a folder because its title contains a link. Edit the description and move the link after " - ".',
+      );
+    }
+    if (description === gist.description) return null;
+    await this.setDescription(gistId, description);
+    return gist.parsed.folders;
+  }
+
+  /**
+   * A new gist with the same files (as currently shown, unsaved edits included) and the chosen
+   * visibility. History is not copied. Binary and empty files cannot be copied through the API.
+   */
+  async duplicateGist(
+    gistId: string,
+    isPublic: boolean,
+  ): Promise<{ id: string; skipped: string[] }> {
+    const gist = await this.db.gists.get(gistId);
+    if (!gist) throw new ValidationError('This gist is no longer available.');
+    const files: Record<string, { content: string }> = {};
+    const skipped: string[] = [];
+    for (const filename of await this.#fileNames(gistId)) {
+      const draft = await this.db.drafts.get([gistId, filename]);
+      const content = draft?.content ?? (await this.openFile(gistId, filename)).content;
+      if (content === null || content.length === 0) skipped.push(filename);
+      else files[filename] = { content };
+    }
+    if (Object.keys(files).length === 0) {
+      throw new ValidationError('This gist has no text files with content to copy.');
+    }
+    const written = Object.fromEntries(Object.entries(files).map(([n, f]) => [n, f.content]));
+    await this.#assertNoSecrets(written, isPublic);
+    const detail = await this.client.createGist({
+      description: gist.description,
+      public: isPublic,
+      files,
+    });
+    await this.#upsertDetail(detail, null, written);
+    return { id: detail.id, skipped };
+  }
+
+  /** The file as it is on GitHub (for conflict views and diffs), or null if it is not there. */
+  async remoteContent(gistId: string, filename: string): Promise<string | null> {
+    const row = await this.db.files.get([gistId, filename]);
+    if (!row || !isTextFile(row)) return null;
+    if (row.content !== undefined && !row.truncated) return row.content;
+    const text = await this.client.fetchRaw(row.rawUrl, true);
+    await this.#storeContent(gistId, filename, row.contentKey, text);
+    return text;
   }
 
   async deleteFile(gistId: string, filename: string): Promise<void> {
@@ -785,6 +909,7 @@ export class SyncEngine {
       await this.db.files.where('gistId').equals(gistId).delete();
       await this.db.drafts.where('gistId').equals(gistId).delete();
     });
+    await this.history.forget(gistId);
     this.#emitRemoved(gistId);
   }
 
@@ -871,6 +996,7 @@ export function describeEngineError(error: unknown): string {
     error instanceof EmptyFileError ||
     error instanceof ValidationError ||
     error instanceof FileTooLargeError ||
+    error instanceof SecretsFoundError ||
     error instanceof RateLimitError
   ) {
     return error.message;

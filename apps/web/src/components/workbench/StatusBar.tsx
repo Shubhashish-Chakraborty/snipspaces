@@ -4,7 +4,8 @@ import { db } from '@/lib/db/schema';
 import { useSyncStatus } from '@/lib/sync/status';
 import { useEditorStatus } from '@/stores/editor-status';
 import { useSettingsStore } from '@/stores/settings';
-import { parseFileTabKey, useTabs } from '@/stores/tabs';
+import { usePalette } from '@/stores/palette';
+import { useTabs } from '@/stores/tabs';
 import { Codicon } from '../ui/Codicon';
 import { Tooltip } from '../ui/Tooltip';
 import { visibilityOf } from '../ui/visibility';
@@ -51,11 +52,10 @@ function SyncItem() {
 }
 
 function VisibilityItem() {
-  const activeKey = useTabs((s) => s.activeKey);
-  const active = activeKey ? parseFileTabKey(activeKey) : null;
+  const gistId = useTabs((s) => s.tabs.find((t) => t.key === s.activeKey)?.gistId);
   const gist = useLiveQuery(
-    async () => (active ? ((await db.gists.get(active.gistId)) ?? null) : null),
-    [active?.gistId],
+    async () => (gistId ? ((await db.gists.get(gistId)) ?? null) : null),
+    [gistId],
   );
   if (!gist) return null;
   if (gist.localOnly) {
@@ -119,7 +119,14 @@ export function StatusBar() {
             <span className={item}>
               {editor.insertSpaces ? 'Spaces' : 'Tab Size'}: {editor.tabSize}
             </span>
-            <span className={item}>{editor.languageName}</span>
+            <button
+              type="button"
+              className={`${item} hover:bg-statusbar-hover`}
+              aria-label={`Language mode: ${editor.languageName ?? ''}. Change language mode`}
+              onClick={() => usePalette.getState().open('languages')}
+            >
+              {editor.languageName}
+            </button>
           </>
         )}
         <ApiUsageItem />

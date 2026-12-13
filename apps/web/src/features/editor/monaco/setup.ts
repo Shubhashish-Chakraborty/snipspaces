@@ -32,19 +32,48 @@ self.MonacoEnvironment = {
   },
 };
 
+/**
+ * Replacements for the built-in syntax colors that fall below 4.5:1 on our editor backgrounds
+ * (all of them: computed from Monaco's theme tables, DECISIONS.md D-050). Same hues, readable.
+ */
+const accessible = (colors: Record<string, string>) =>
+  Object.entries(colors).map(([token, foreground]) => ({ token, foreground }));
+
 // Editor themes that match the shell's Dark+ / Light+ tokens.
 monaco.editor.defineTheme('snipspaces-dark', {
   base: 'vs-dark',
   inherit: true,
-  rules: [],
+  rules: accessible({
+    'variable.predefined': '7a94d4',
+    comment: '7caf68',
+    regexp: 'e08080',
+    invalid: 'ff7070',
+    metatag: 'ec8a8f',
+    'operator.sql': '8fa3b8',
+    annotation: 'd87a7a',
+    'delimiter.html': '909090',
+    'delimiter.xml': '909090',
+    'tag.id.pug': '6f96cc',
+    'tag.class.pug': '6f96cc',
+    'string.sql': 'ff6b6b',
+  }),
   colors: {
     'editor.background': '#1e1e1e',
     'editor.foreground': '#d4d4d4',
-    'editorLineNumber.foreground': '#8c8c8c',
+    'editorLineNumber.foreground': '#969696',
     'editorLineNumber.activeForeground': '#c6c6c6',
     'editor.lineHighlightBorder': '#282828',
     'editor.selectionBackground': '#264f78',
     'editorCursor.foreground': '#aeafad',
+    // Diffs: faint backgrounds (text stays readable) with an outline around what changed.
+    'diffEditor.insertedLineBackground': '#1f2d1f',
+    'diffEditor.removedLineBackground': '#3a1f1f',
+    'diffEditor.insertedTextBackground': '#00000000',
+    'diffEditor.removedTextBackground': '#00000000',
+    'diffEditor.insertedTextBorder': '#6a9955',
+    'diffEditor.removedTextBorder': '#c05a5a',
+    'diffEditorGutter.insertedLineBackground': '#1f2d1f',
+    'diffEditorGutter.removedLineBackground': '#3a1f1f',
     focusBorder: '#007fd4',
   },
 });
@@ -52,7 +81,23 @@ monaco.editor.defineTheme('snipspaces-dark', {
 monaco.editor.defineTheme('snipspaces-light', {
   base: 'vs',
   inherit: true,
-  rules: [],
+  rules: accessible({
+    number: '067a4f',
+    'attribute.value.number': '067a4f',
+    'attribute.value.unit': '067a4f',
+    type: '007070',
+    'tag.id.pug': '3f649a',
+    'tag.class.pug': '3f649a',
+    metatag: 'c20000',
+    'predefined.sql': 'ad00ad',
+    annotation: '6b6b6b',
+    'metatag.content.html': 'c20000',
+    'metatag.html': '6b6b6b',
+    'metatag.xml': '6b6b6b',
+    'attribute.name': 'c20000',
+    'string.sql': 'c20000',
+    'operator.sql': '5b6b7b',
+  }),
   colors: {
     'editor.background': '#ffffff',
     'editor.foreground': '#1f1f1f',
@@ -60,6 +105,14 @@ monaco.editor.defineTheme('snipspaces-light', {
     'editorLineNumber.activeForeground': '#0b216f',
     'editor.lineHighlightBorder': '#eeeeee',
     'editor.selectionBackground': '#add6ff',
+    'diffEditor.insertedLineBackground': '#eef8ee',
+    'diffEditor.removedLineBackground': '#fdeeee',
+    'diffEditor.insertedTextBackground': '#00000000',
+    'diffEditor.removedTextBackground': '#00000000',
+    'diffEditor.insertedTextBorder': '#3f8f3f',
+    'diffEditor.removedTextBorder': '#c0392b',
+    'diffEditorGutter.insertedLineBackground': '#eef8ee',
+    'diffEditorGutter.removedLineBackground': '#fdeeee',
     focusBorder: '#0090f1',
   },
 });

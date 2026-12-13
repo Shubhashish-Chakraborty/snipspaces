@@ -10,8 +10,10 @@ import {
 import { DialogHost } from '@/components/dialogs/DialogHost';
 import { Toaster } from '@/components/Toaster';
 import { EditorGroup } from '@/features/editor/EditorGroup';
+import { PaletteHost } from '@/features/palette/PaletteHost';
 import { useGlobalShortcuts } from '@/features/shortcuts';
 import { engine } from '@/lib/sync/instance';
+import { useSettingsStore } from '@/stores/settings';
 import { useTabs } from '@/stores/tabs';
 import { useWorkbenchStore } from '@/stores/workbench';
 import { ActivityBar } from './ActivityBar';
@@ -25,6 +27,14 @@ export function Workbench({ user }: { user: SessionUser }) {
   const sidebarRef = useRef<PanelImperativeHandle | null>(null);
   const layout = useDefaultLayout({ id: 'snipspaces.workbench', storage: localStorage });
   useGlobalShortcuts();
+  const uiFontSize = useSettingsStore((s) => s.settings.uiFontSize);
+  const uiFontFamily = useSettingsStore((s) => s.settings.uiFontFamily);
+
+  useEffect(() => {
+    // Set through the CSSOM (not a style attribute), so no user text is parsed as CSS rules.
+    document.documentElement.style.setProperty('--ui-font-size', `${uiFontSize}px`);
+    document.documentElement.style.setProperty('--ui-font-family', uiFontFamily);
+  }, [uiFontSize, uiFontFamily]);
 
   // Boot: restore tabs from IndexedDB, then revalidate in the background (stale-while-revalidate).
   useEffect(() => {
@@ -82,6 +92,7 @@ export function Workbench({ user }: { user: SessionUser }) {
         </Group>
       </div>
       <StatusBar />
+      <PaletteHost />
       <DialogHost />
       <Toaster />
     </div>

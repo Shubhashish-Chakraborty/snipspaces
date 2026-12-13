@@ -4,10 +4,13 @@ export class ConflictError extends Error {
   override name = 'ConflictError';
   readonly gistId: string;
   readonly remoteUpdatedAt: string;
-  constructor(gistId: string, remoteUpdatedAt: string) {
+  /** Drafted files that also changed on GitHub. */
+  readonly filenames: string[];
+  constructor(gistId: string, remoteUpdatedAt: string, filenames: string[]) {
     super('This gist changed on GitHub since you started editing.');
     this.gistId = gistId;
     this.remoteUpdatedAt = remoteUpdatedAt;
+    this.filenames = filenames;
   }
 }
 

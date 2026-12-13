@@ -3,6 +3,7 @@
  * raw content goes through the raw queue (no REST quota). Responses are validated with zod.
  */
 import {
+  gistCommitListSchema,
   gistDetailSchema,
   gistListSchema,
   type GistDetail,
@@ -24,7 +25,24 @@ export interface FileChange {
   filename?: string;
 }
 
+export type CommitsResult =
+  | { status: 304 }
+  | {
+      status: 200;
+      revisions: { sha: string; committedAt: string; additions: number; deletions: number }[];
+      etag: string | null;
+      hasMore: boolean;
+    }
+  | { status: 404 };
+
 export interface GitHubClient {
+  listCommits: (
+    id: string,
+    page: number,
+    etag: string | undefined,
+    priority: Priority,
+  ) => Promise<CommitsResult>;
+  getRevision: (id: string, sha: string, priority: Priority) => Promise<GistDetail>;
   listGists: (page: number, etag: string | undefined, priority: Priority) => Promise<ListResult>;
   listStarred: (page: number, etag: string | undefined, priority: Priority) => Promise<ListResult>;
   getGist: (id: string, etag: string | undefined, priority: Priority) => Promise<GistResult>;
@@ -108,6 +126,35 @@ export function createGitHubClient(governor: RateLimitGovernor, raw: RawQueue): 
         gist: await parse(response, gistDetailSchema, 'gist'),
         etag: response.headers.get('etag'),
       };
+    },
+
+    async listCommits(id, page, etag, priority) {
+      const headers = conditional(etag);
+      const response = await governor.request(
+        `/api/github/gists/${id}/commits?per_page=${PER_PAGE}&page=${page}`,
+        { priority, ...(headers ? { headers } : {}) },
+      );
+      if (response.status === 304) return { status: 304 };
+      if (response.status === 404) return { status: 404 };
+      if (!response.ok) throw await toApiError(response);
+      const commits = await parse(response, gistCommitListSchema, 'revision list');
+      return {
+        status: 200,
+        revisions: commits.map((c) => ({
+          sha: c.version,
+          committedAt: c.committed_at,
+          additions: c.change_status.additions ?? 0,
+          deletions: c.change_status.deletions ?? 0,
+        })),
+        etag: response.headers.get('etag'),
+        hasMore: lastPageFromLink(response.headers.get('link'), page) > page,
+      };
+    },
+
+    async getRevision(id, sha, priority) {
+      const response = await governor.request(`/api/github/gists/${id}/${sha}`, { priority });
+      if (!response.ok) throw await toApiError(response);
+      return parse(response, gistDetailSchema, 'revision');
     },
 
     async createGist(body) {

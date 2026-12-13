@@ -3,6 +3,7 @@ import { useMemo } from 'react';
 import { Codicon } from '@/components/ui/Codicon';
 import { Tooltip } from '@/components/ui/Tooltip';
 import * as actions from '@/features/actions';
+import { TimelineSection } from '@/features/timeline/TimelineSection';
 import { db } from '@/lib/db/schema';
 import { useSyncStatus } from '@/lib/sync/status';
 import { useSettingsStore } from '@/stores/settings';
@@ -109,6 +110,7 @@ export function ExplorerView({ starredOnly = false }: { starredOnly?: boolean })
           />
         )}
       </div>
+      {!starredOnly && <TimelineSection />}
     </div>
   );
 }

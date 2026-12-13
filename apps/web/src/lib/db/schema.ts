@@ -50,6 +50,8 @@ export interface DraftRecord {
   content: string;
   /** Gist updatedAt the draft was based on (conflict detection). */
   baseUpdatedAt: string;
+  /** Content version (blob sha) the edit started from: a change elsewhere is not a conflict. */
+  baseContentKey?: string;
   updatedAt: number;
   /** A new file that does not exist on GitHub yet. */
   isNew?: true;
@@ -60,6 +62,8 @@ export interface RevisionRecord {
   sha: string;
   committedAt: string;
   files: Record<string, string>;
+  /** Files in that revision that are not text (names only; content is not cached). */
+  binary?: string[];
 }
 
 export interface PendingWriteRecord {

@@ -1,6 +1,11 @@
 /** Settings tab (searchable). Phase 2 extends it; these are the basics. */
 import { useId, useState, type ReactNode } from 'react';
-import { useSettingsStore, type Settings } from '@/stores/settings';
+import {
+  DEFAULT_EDITOR_FONT,
+  DEFAULT_UI_FONT,
+  useSettingsStore,
+  type Settings,
+} from '@/stores/settings';
 import { useThemeStore } from '@/stores/theme';
 
 interface Row {
@@ -43,6 +48,23 @@ export function SettingsView() {
     />
   );
 
+  const text = (key: 'editorFontFamily' | 'uiFontFamily', fallback: string) =>
+    function TextSetting(id: string) {
+      return (
+        <input
+          id={id}
+          type="text"
+          className={`${selectClass} w-full max-w-md`}
+          defaultValue={settings[key]}
+          placeholder={fallback}
+          onBlur={(e) => update({ [key]: e.target.value.trim() || fallback })}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') e.currentTarget.blur();
+          }}
+        />
+      );
+    };
+
   const rows: Row[] = [
     {
       id: 'theme',
@@ -59,6 +81,24 @@ export function SettingsView() {
           <option value="light">Light+</option>
         </select>
       ),
+    },
+    {
+      id: 'uiFontSize',
+      title: 'Interface: Font Size',
+      description: 'Font size of the explorer, menus and dialogs, in pixels.',
+      control: number('uiFontSize', 11, 18),
+    },
+    {
+      id: 'uiFontFamily',
+      title: 'Interface: Font Family',
+      description: 'Fonts installed on this computer, in order of preference.',
+      control: text('uiFontFamily', DEFAULT_UI_FONT),
+    },
+    {
+      id: 'editorFontFamily',
+      title: 'Editor: Font Family',
+      description: 'Monospace fonts installed on this computer, in order of preference.',
+      control: text('editorFontFamily', DEFAULT_EDITOR_FONT),
     },
     {
       id: 'fontSize',
