@@ -72,6 +72,18 @@
       "scope": "dev",
       "reason": "Public-domain data used by eslint-plugin-jsx-a11y.",
       "approved": "pending"
+    },
+    "@img/sharp-libvips-*": {
+      "license": "LGPL-3.0-or-later",
+      "scope": "dev",
+      "reason": "Image library inside Cloudflare's local simulator (wrangler > miniflare > sharp). Used only on build and development machines; nothing from it ships.",
+      "approved": "human, 2026-12-19"
+    },
+    "@speed-highlight/core": {
+      "license": "CC0-1.0",
+      "scope": "dev",
+      "reason": "Public-domain helper used by wrangler's error pages (miniflare > youch).",
+      "approved": "pending"
     }
   }
 }

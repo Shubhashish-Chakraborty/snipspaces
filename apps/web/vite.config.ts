@@ -3,9 +3,10 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 import { fileIcons } from './file-icons.plugin.ts';
+import { thirdPartyLicenses } from './third-party-licenses.plugin.ts';
 
 export default defineConfig({
-  plugins: [react(), tailwindcss(), fileIcons()],
+  plugins: [react(), tailwindcss(), fileIcons(), thirdPartyLicenses()],
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },

@@ -1,6 +1,7 @@
 import { displayTitle } from '@snipspaces/shared/description';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Codicon } from '@/components/ui/Codicon';
+import { Logo } from '@/components/ui/Logo';
 import { visibilityOf } from '@/components/ui/visibility';
 import * as actions from '@/features/actions';
 import { db } from '@/lib/db/schema';
@@ -15,8 +16,13 @@ export function WelcomeView() {
   );
   return (
     <div className="mx-auto max-w-4xl px-10 py-14">
-      <h1 className="text-3xl font-light">SnipSpaces</h1>
-      <p className="mt-1 text-lg text-muted">A real workspace for your GitHub Gists.</p>
+      <div className="flex items-center gap-4">
+        <Logo size={64} />
+        <div>
+          <h1 className="text-3xl font-light">SnipSpaces</h1>
+          <p className="mt-1 text-lg text-muted">A real workspace for your GitHub Gists.</p>
+        </div>
+      </div>
       <div className="mt-10 grid gap-12 md:grid-cols-2">
         <div className="space-y-8">
           <section aria-labelledby="welcome-start">

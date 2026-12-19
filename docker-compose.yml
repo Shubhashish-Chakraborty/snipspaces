@@ -1,0 +1,41 @@
+# Run on this machine:   docker compose up --build        then open http://localhost:5173
+# With the fake GitHub:  MOCK_GITHUB=true docker compose up --build
+# On a server with HTTPS: see Caddyfile.example and docs/DEPLOY.md.
+#
+# Values come from .env (see .env.example). Port 5173 matches the development GitHub OAuth app,
+# so stop `pnpm dev` first.
+services:
+  app:
+    build: .
+    init: true
+    restart: unless-stopped
+    ports:
+      - '127.0.0.1:${DOCKER_PORT:-5173}:8787'
+    environment:
+      NODE_ENV: ${DOCKER_NODE_ENV:-development}
+      APP_URL: ${DOCKER_APP_URL:-http://localhost:5173}
+      TRUST_PROXY: ${DOCKER_TRUST_PROXY:-false}
+      GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-}
+      GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-}
+      SESSION_SECRET: ${SESSION_SECRET:-}
+      SESSION_SECRET_PREVIOUS: ${SESSION_SECRET_PREVIOUS:-}
+      MOCK_GITHUB: ${MOCK_GITHUB:-false}
+
+  # HTTPS in front of the app, only with `--profile https`.
+  caddy:
+    image: caddy:2-alpine
+    profiles: [https]
+    restart: unless-stopped
+    ports:
+      - '80:80'
+      - '443:443'
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - app
+
+volumes:
+  caddy_data:
+  caddy_config:

@@ -306,3 +306,54 @@
     border-top: 1px solid var(--border);
   }
 }
+
+/* Privacy, Terms, Cookies and Licenses pages. */
+@layer components {
+  .legal section {
+    margin-top: 1.75rem;
+  }
+  .legal h2 {
+    margin-bottom: 0.5rem;
+    font-size: 1.25rem;
+    font-weight: 600;
+  }
+  .legal p,
+  .legal ul {
+    margin-top: 0.75rem;
+    line-height: 1.65;
+  }
+  .legal ul {
+    list-style: disc;
+    padding-left: 1.25rem;
+  }
+  .legal ul.plain {
+    list-style: none;
+    padding-left: 0;
+  }
+  .legal a {
+    text-decoration: underline;
+  }
+  .legal summary {
+    cursor: pointer;
+    padding: 0.2rem 0;
+  }
+  .legal pre {
+    max-height: 18rem;
+    overflow: auto;
+    border: 1px solid var(--border);
+    padding: 0.75rem;
+    font-size: 12px;
+    white-space: pre-wrap;
+  }
+  .legal table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  .legal th,
+  .legal td {
+    border: 1px solid var(--border);
+    padding: 0.4rem 0.6rem;
+    text-align: left;
+    vertical-align: top;
+  }
+}

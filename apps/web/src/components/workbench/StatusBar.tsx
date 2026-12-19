@@ -130,9 +130,6 @@ export function StatusBar() {
           </>
         )}
         <ApiUsageItem />
-        <span className={item}>
-          <Codicon name="bell" label="No notifications" />
-        </span>
       </div>
     </footer>
   );

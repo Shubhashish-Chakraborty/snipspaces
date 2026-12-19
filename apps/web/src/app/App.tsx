@@ -1,8 +1,12 @@
 import { AUTH_ERROR_MESSAGES, isAuthErrorCode } from '@snipspaces/shared/api-types';
-import { useEffect, useState } from 'react';
-import { LegalPage } from '@/components/legal/LegalPage';
+import { useEffect, useState, type ReactNode } from 'react';
+import { CookiesPage } from '@/components/legal/CookiesPage';
+import { LicensesPage } from '@/components/legal/LicensesPage';
+import { PrivacyPage } from '@/components/legal/PrivacyPage';
+import { TermsPage } from '@/components/legal/TermsPage';
 import { LoginScreen } from '@/components/login/LoginScreen';
 import { Workbench } from '@/components/workbench/Workbench';
+import { followSignOutFromOtherTabs } from '@/features/sign-out';
 import { useSessionStore } from '@/stores/session';
 
 /** Reads `?auth_error=` once and removes it from the address bar. */
@@ -35,6 +39,7 @@ function Shell() {
   useEffect(() => {
     void load();
   }, [load]);
+  useEffect(() => followSignOutFromOtherTabs(), []);
 
   switch (state.status) {
     case 'loading':
@@ -54,18 +59,21 @@ function Shell() {
   }
 }
 
+/** Pages anyone can read, signed in or not, at any window width. */
+const PAGES: Record<string, () => ReactNode> = {
+  '/privacy': () => <PrivacyPage />,
+  '/terms': () => <TermsPage />,
+  '/cookies': () => <CookiesPage />,
+  '/licenses': () => <LicensesPage />,
+};
+
 export function App() {
-  const path = window.location.pathname;
+  const page = PAGES[window.location.pathname];
+  if (page) return page();
   return (
     <>
       <DesktopOnlyNotice />
-      {path === '/privacy' ? (
-        <LegalPage kind="privacy" />
-      ) : path === '/terms' ? (
-        <LegalPage kind="terms" />
-      ) : (
-        <Shell />
-      )}
+      <Shell />
     </>
   );
 }

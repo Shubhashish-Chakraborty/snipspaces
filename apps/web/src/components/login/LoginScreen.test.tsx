@@ -10,7 +10,7 @@ describe('LoginScreen', () => {
     expect(button).toHaveAttribute('href', '/api/auth/login');
     expect(screen.getByText(/read and write your gists\. No repositories\./)).toBeInTheDocument();
     expect(
-      screen.getByText('Your gists stay on GitHub. SnipSpaces stores nothing on a server.'),
+      screen.getByText('Your gists stay on GitHub. SnipSpaces stores none of them on a server.'),
     ).toBeInTheDocument();
   });
 

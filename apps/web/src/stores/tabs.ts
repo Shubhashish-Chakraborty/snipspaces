@@ -81,6 +81,8 @@ interface TabsState {
   removeGist: (gistId: string) => void;
   renameFile: (gistId: string, from: string, to: string) => void;
   restore: () => Promise<void>;
+  /** Forget every tab without saving that (signing out). */
+  reset: () => void;
 }
 
 /**
@@ -205,6 +207,11 @@ export const useTabs = create<TabsState>()((set, get) => ({
       return renamed;
     });
     set({ tabs: next, activeKey: nextActive });
+  },
+
+  reset() {
+    clearTimeout(persistTimer);
+    set({ tabs: [], activeKey: null, restored: false });
   },
 
   async restore() {

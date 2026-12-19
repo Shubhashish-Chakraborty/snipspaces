@@ -1,5 +1,6 @@
 import { LOGIN_URL } from '@/lib/api/session';
 import { Footer } from '../legal/Footer';
+import { Logo } from '../ui/Logo';
 
 interface LoginScreenProps {
   /** Error from a failed sign-in redirect (already mapped to user-facing copy). */
@@ -13,7 +14,9 @@ export function LoginScreen({ error, notice }: LoginScreenProps) {
     <div className="flex h-full flex-col items-center justify-between bg-editor px-6 py-10 text-editor-fg">
       <div aria-hidden="true" />
       <main className="flex w-full max-w-sm flex-col items-center text-center">
-        {/* Logo slot: a future logo goes here, above the text wordmark. */}
+        <div className="mb-4">
+          <Logo size={112} />
+        </div>
         <h1 className="mb-2 text-4xl font-light tracking-tight">SnipSpaces</h1>
         <p className="mb-8 text-muted">A real workspace for your GitHub Gists.</p>
 
@@ -43,7 +46,18 @@ export function LoginScreen({ error, notice }: LoginScreenProps) {
           repositories.
         </p>
         <p className="mt-2 text-xs text-muted">
-          Your gists stay on GitHub. SnipSpaces stores nothing on a server.
+          Your gists stay on GitHub. SnipSpaces stores none of them on a server.
+        </p>
+        <p className="mt-4 text-xs text-muted">
+          By continuing you agree to the{' '}
+          <a href="/terms" className="underline">
+            Terms of Service
+          </a>{' '}
+          and the{' '}
+          <a href="/privacy" className="underline">
+            Privacy Policy
+          </a>
+          .
         </p>
       </main>
       <div className="text-center">

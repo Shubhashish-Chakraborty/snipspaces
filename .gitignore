@@ -11,3 +11,6 @@ test-results/
 blob-report/
 .vite/
 *.log
+.wrangler/
+.dev.vars
+Caddyfile

@@ -102,6 +102,25 @@ export type SessionLookup =
   | { ok: false; reason: 'none' | 'expired' | 'unavailable' };
 
 /**
+ * For routes that do not use the token: is the caller signed in? Never refreshes. Refresh tokens
+ * are single use, and these routes are called in parallel (D-062).
+ */
+export async function peekSession(c: Context, jar: CookieJar): Promise<SessionLookup> {
+  const stored = await jar.readSession(c);
+  if (!stored) return { ok: false, reason: 'none' };
+  const { expiresAt, refreshToken, refreshTokenExpiresAt } = stored.session;
+  const now = Date.now();
+  const unrecoverable =
+    expiresAt !== undefined &&
+    expiresAt <= now &&
+    (refreshToken === undefined ||
+      (refreshTokenExpiresAt !== undefined && refreshTokenExpiresAt <= now));
+  return unrecoverable
+    ? { ok: false, reason: 'expired' }
+    : { ok: true, session: stored.session, issuedAt: stored.issuedAt };
+}
+
+/**
  * Reads the session cookie and makes sure the access token is usable, rewriting the cookie after a
  * refresh and clearing it when the session is no longer recoverable.
  */

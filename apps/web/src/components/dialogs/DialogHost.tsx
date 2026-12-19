@@ -289,7 +289,12 @@ function ConfirmDialog({ request }: { request: Extract<DialogRequest, { kind: 'c
       }}
       footer={
         <>
-          <button type="button" className={secondary} onClick={() => answer(false)}>
+          <button
+            type="button"
+            className={secondary}
+            onClick={() => answer(false)}
+            data-autofocus={request.danger ? true : undefined}
+          >
             Cancel
           </button>
           <button type="submit" className={request.danger ? danger : primary} disabled={blocked}>
@@ -299,6 +304,13 @@ function ConfirmDialog({ request }: { request: Extract<DialogRequest, { kind: 'c
       }
     >
       <p>{request.message}</p>
+      {request.details !== undefined && (
+        <ul className="max-h-40 overflow-auto border border-input-border px-2 py-1 font-mono text-xs">
+          {request.details.map((detail, i) => (
+            <li key={i}>{detail}</li>
+          ))}
+        </ul>
+      )}
       {request.acknowledge !== undefined && (
         <label className="flex items-start gap-2 border border-warning px-2 py-1.5 text-warning">
           <input

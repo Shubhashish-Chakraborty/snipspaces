@@ -6,7 +6,7 @@
 import { parseRawUrl } from '@snipspaces/shared/raw-url';
 import { Hono } from 'hono';
 import type { AppEnv, Services } from '../app-env.ts';
-import { lookupSession } from '../auth/refresh.ts';
+import { peekSession } from '../auth/refresh.ts';
 import { jsonError } from '../http.ts';
 import { callUpstream, USER_AGENT, UpstreamTimeoutError } from '../upstream.ts';
 
@@ -25,7 +25,7 @@ function limitStream(body: ReadableStream<Uint8Array>, limit: number): ReadableS
 }
 
 export function createRawRoute(services: Services): Hono<AppEnv> {
-  const { config, jar, refresher, upstream, sessionLimiter } = services;
+  const { config, jar, upstream, sessionLimiter } = services;
   const app = new Hono<AppEnv>();
 
   app.get('/', async (c) => {
@@ -33,7 +33,7 @@ export function createRawRoute(services: Services): Hono<AppEnv> {
     const parsed = target ? parseRawUrl(target) : null;
     if (!parsed) return jsonError(c, 400, 'bad_request', 'Not a gist raw URL.');
 
-    const found = await lookupSession(c, jar, refresher);
+    const found = await peekSession(c, jar);
     if (!found.ok) {
       return jsonError(
         c,

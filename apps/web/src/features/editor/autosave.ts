@@ -7,6 +7,11 @@ import { useSettingsStore } from '@/stores/settings';
 
 const timers = new Map<string, ReturnType<typeof setTimeout>>();
 
+export function cancelAutosaves(): void {
+  for (const timer of timers.values()) clearTimeout(timer);
+  timers.clear();
+}
+
 /** (Re)starts the countdown for a gist; each edit pushes the save further out. */
 export function scheduleAutosave(gistId: string, delaySeconds: number): void {
   clearTimeout(timers.get(gistId));

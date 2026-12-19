@@ -109,10 +109,18 @@ describe('App', () => {
     expect(screen.getByRole('tab', { name: 'Explorer' })).toHaveAttribute('aria-selected', 'true');
   });
 
-  it('renders legal pages marked as drafts', () => {
-    window.history.replaceState(null, '', '/privacy');
+  it.each([
+    ['/privacy', 'Privacy Policy'],
+    ['/terms', 'Terms of Service'],
+    ['/cookies', 'Cookies'],
+    ['/licenses', 'Licenses'],
+  ])('shows %s to anyone, without signing in', (path, title) => {
+    window.history.replaceState(null, '', path);
     renderApp();
-    expect(screen.getByRole('heading', { name: 'Privacy' })).toBeInTheDocument();
-    expect(screen.getByRole('note')).toHaveTextContent('Needs legal review');
+    expect(screen.getByRole('heading', { level: 1, name: title })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Contact' })).toHaveAttribute(
+      'href',
+      'mailto:business.imshubh@gmail.com',
+    );
   });
 });

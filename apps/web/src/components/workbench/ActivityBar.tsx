@@ -1,7 +1,7 @@
 import type { SessionUser } from '@snipspaces/shared/api-types';
 import { DropdownMenu } from 'radix-ui';
 import { useRef, type KeyboardEvent } from 'react';
-import { useSessionStore } from '@/stores/session';
+import { signOut } from '@/features/sign-out';
 import { useTabs } from '@/stores/tabs';
 import { useThemeStore } from '@/stores/theme';
 import { useWorkbenchStore, type ViewId } from '@/stores/workbench';
@@ -24,7 +24,6 @@ const menuItemClass =
 
 export function ActivityBar({ user }: { user: SessionUser }) {
   const { activeView, sidebarVisible, selectView } = useWorkbenchStore();
-  const signOut = useSessionStore((s) => s.signOut);
   const { theme, toggle } = useThemeStore();
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
 

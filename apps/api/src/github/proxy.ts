@@ -9,6 +9,11 @@ import { callUpstream, GITHUB_API_BASE, USER_AGENT, UpstreamTimeoutError } from 
 import { matchGitHubRoute } from './allowlist.ts';
 
 const PREFIX = '/api/github';
+/**
+ * Bodies up to this size are checked to be JSON here. Larger ones are passed on unread: GitHub
+ * rejects bad JSON itself, and parsing megabytes costs CPU time the host limits (D-060).
+ */
+const CHECKED_BODY_CHARS = 256 * 1024;
 
 /** Response headers passed back to the browser. Everything else is dropped. */
 const PASS_BACK_HEADERS = [
@@ -86,10 +91,12 @@ export function createGitHubProxy(services: Services): Hono<AppEnv> {
         return jsonError(c, 400, 'bad_request', 'Expected a JSON body.');
       }
       body = await c.req.text();
-      try {
-        JSON.parse(body);
-      } catch {
-        return jsonError(c, 400, 'bad_request', 'Body is not valid JSON.');
+      if (body.length <= CHECKED_BODY_CHARS) {
+        try {
+          JSON.parse(body);
+        } catch {
+          return jsonError(c, 400, 'bad_request', 'Body is not valid JSON.');
+        }
       }
       headers['Content-Type'] = 'application/json';
     } else if (request.method === 'PUT') {

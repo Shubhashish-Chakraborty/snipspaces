@@ -10,5 +10,11 @@
       "@/*": ["./src/*"]
     }
   },
-  "include": ["src", "vite.config.ts", "vitest.config.ts", "file-icons.plugin.ts"]
+  "include": [
+    "src",
+    "vite.config.ts",
+    "vitest.config.ts",
+    "file-icons.plugin.ts",
+    "third-party-licenses.plugin.ts"
+  ]
 }

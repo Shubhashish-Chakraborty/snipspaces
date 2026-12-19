@@ -60,7 +60,7 @@ Open http://localhost:5173 and sign in. `GET /api/auth/session` should return yo
 
 Production needs a **separate** OAuth App whose callback is `https://<your-domain>/api/auth/callback`, with
 `NODE_ENV=production`, `APP_URL=https://<your-domain>` (https is enforced) and a different `SESSION_SECRET`.
-`MOCK_GITHUB=true` is refused in production. Deployment details: `docs/DEPLOY.md` (Phase 3).
+`MOCK_GITHUB=true` is refused in production. The live site and your own server: [DEPLOY.md](DEPLOY.md).
 
 ## Tests
 
@@ -68,6 +68,7 @@ Production needs a **separate** OAuth App whose callback is `https://<your-domai
 pnpm test                                # unit + component (Vitest)
 pnpm exec playwright install chromium    # once, before the first e2e run
 pnpm e2e                                 # builds, then runs Playwright against the production build + mock
+pnpm e2e:cloudflare                      # the same browser tests on the Cloudflare Workers runtime
 pnpm check                               # typecheck + lint + test + build (required before committing to main)
 pnpm check:licenses                      # license policy (also runs in CI)
 ```

@@ -24,6 +24,8 @@ interface ExplorerState {
   collapseAll: () => void;
   select: (key: string | null) => void;
   setFilter: (filter: string) => void;
+  /** Folder names are part of the account's data: signing out drops them. */
+  forget: () => void;
 }
 
 function persist(expanded: Set<string>): void {
@@ -55,5 +57,13 @@ export const useExplorer = create<ExplorerState>()((set, get) => ({
     set({ expanded: new Set() });
   },
   select: (selected) => set({ selected }),
+  forget() {
+    try {
+      localStorage.removeItem(STORAGE_KEY);
+    } catch {
+      // Storage unavailable: there was nothing stored.
+    }
+    set({ expanded: new Set(), selected: null, filter: '' });
+  },
   setFilter: (filter) => set({ filter }),
 }));

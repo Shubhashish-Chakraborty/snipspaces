@@ -48,6 +48,7 @@ async function main(): Promise<void> {
         clientId: config.github.clientId,
         clientSecret: config.github.clientSecret,
         appUrl: config.appUrl,
+        ...(config.mockGistCount !== undefined ? { gistCount: config.mockGistCount } : {}),
       })
     : undefined;
   if (mock)

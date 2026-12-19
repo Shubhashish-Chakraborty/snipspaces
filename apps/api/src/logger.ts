@@ -1,8 +1,11 @@
 /**
  * Structured logging with pino. Handlers never log headers or bodies; redaction is the safety net
  * for anything that slips through (tokens, cookies, auth headers, gist content).
+ *
+ * The server build is named explicitly: bundlers for Cloudflare Workers would otherwise pick
+ * pino's browser build, which ignores `redact` (D-061).
  */
-import { pino, type DestinationStream, type Logger } from 'pino';
+import { pino, type DestinationStream, type Logger } from 'pino/pino.js';
 
 export type { Logger };
 

@@ -1,7 +1,7 @@
 # Architecture
 
-SnipSpaces is a single-origin web app: one Node process serves the built SPA and a small backend-for-frontend
-(BFF) under `/api/*`. The BFF exists for three reasons only: the OAuth token exchange needs the client secret,
+SnipSpaces is a single-origin web app: the built SPA and a small backend-for-frontend (BFF) under `/api/*`, on
+Cloudflare Workers or in one Node process (see "Deployment shape"). The BFF exists for three reasons only: the OAuth token exchange needs the client secret,
 the access token must never reach browser JavaScript, and the strict CSP (`connect-src 'self'`) requires every
 network call to be same-origin. **No gist data is stored on the server**: it passes through the proxy and is
 cached only in the user's browser (IndexedDB).
@@ -16,7 +16,7 @@ flowchart LR
     Sync[Sync engine]
     Gov[Rate-limit governor<br/>serial REST queue P0/P1/P2]
     Raw[Raw queue<br/>concurrency 4]
-    Search[MiniSearch worker]
+    Search[Search worker]
     UI -- useLiveQuery --> Store
     UI -- commands --> Sync
     Sync --> Store
@@ -24,7 +24,7 @@ flowchart LR
     Sync --> Raw
     Store --> Search
   end
-  subgraph "apps/api (Hono, one process)"
+  subgraph "apps/api (Hono)"
     Auth[/api/auth/*<br/>login · callback · session · logout · revoke/]
     Proxy[/api/github/*<br/>allowlisted proxy/]
     RawEp[/api/raw<br/>gist.githubusercontent.com only/]
@@ -43,19 +43,20 @@ flowchart LR
 
 ### apps/api
 
-| Module                    | Responsibility                                                                                                                                                                                     |
-| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `env.ts`                  | zod-validated configuration. Fails fast with readable messages. Refuses `MOCK_GITHUB=true` in production.                                                                                          |
-| `crypto/cookie-crypto.ts` | AES-256-GCM sealing with Web Crypto. Keys derived from `SESSION_SECRET` with HKDF-SHA256, one key per purpose (session, oauth). Accepts `SESSION_SECRET_PREVIOUS` for rotation.                    |
-| `auth/*`                  | OAuth web flow with PKCE (S256), token exchange, refresh (serialized per session by an in-memory lock), revoke, session endpoint.                                                                  |
-| `github/allowlist.ts`     | Method + strict-regex route allowlist and query-parameter allowlist. Everything else is 404.                                                                                                       |
-| `github/proxy.ts`         | Forwards allowlisted calls with the bearer token, fixed `Accept`/`X-GitHub-Api-Version`/`User-Agent`; passes conditional headers in and cache/rate-limit headers out; 15 s timeout.                |
-| `github/raw.ts`           | Fetches `gist.githubusercontent.com` content after strict URL validation (`packages/shared/raw-url`). No token, no REST quota.                                                                     |
-| `security/*`              | CSP and security headers, CSRF (header + Origin), token-bucket limiter (per IP and per session).                                                                                                   |
-| `logger.ts`               | pino with redaction of tokens, cookies, auth headers and bodies. Request ids on every line.                                                                                                        |
-| `upstream.ts`             | `UpstreamFetch = (req: Request) => Promise<Response>`. Real mode is global `fetch`; mock mode routes the request to the in-process fake GitHub (`mock/*`). Handlers never know which one they use. |
-| `app.ts`                  | Builds the Hono app from config + dependencies. Web-standard only (portable to Workers).                                                                                                           |
-| `server.ts`               | Node adapter: env loading, static files, client IP, listen. The only Node-specific file.                                                                                                           |
+| Module                           | Responsibility                                                                                                                                                                                     |
+| -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `env.ts`                         | zod-validated configuration. Fails fast with readable messages. Refuses `MOCK_GITHUB=true` in production.                                                                                          |
+| `crypto/cookie-crypto.ts`        | AES-256-GCM sealing with Web Crypto. Keys derived from `SESSION_SECRET` with HKDF-SHA256, one key per purpose (session, oauth). Accepts `SESSION_SECRET_PREVIOUS` for rotation.                    |
+| `auth/*`                         | OAuth web flow with PKCE (S256), token exchange, refresh (serialized per session by an in-memory lock), revoke, session endpoint.                                                                  |
+| `github/allowlist.ts`            | Method + strict-regex route allowlist and query-parameter allowlist. Everything else is 404.                                                                                                       |
+| `github/proxy.ts`                | Forwards allowlisted calls with the bearer token, fixed `Accept`/`X-GitHub-Api-Version`/`User-Agent`; passes conditional headers in and cache/rate-limit headers out; 15 s timeout.                |
+| `github/raw.ts`                  | Fetches `gist.githubusercontent.com` content after strict URL validation (`packages/shared/raw-url`). No token, no REST quota.                                                                     |
+| `security/*`                     | CSP and security headers, CSRF (header + Origin), token-bucket limiter (per IP and per session).                                                                                                   |
+| `logger.ts`                      | pino with redaction of tokens, cookies, auth headers and bodies. Request ids on every line.                                                                                                        |
+| `upstream.ts`                    | `UpstreamFetch = (req: Request) => Promise<Response>`. Real mode is global `fetch`; mock mode routes the request to the in-process fake GitHub (`mock/*`). Handlers never know which one they use. |
+| `app.ts`                         | Builds the Hono app from config + dependencies. Web-standard only (portable to Workers).                                                                                                           |
+| `server.ts`                      | Node adapter (development, Docker): env loading, static files, client IP, listen.                                                                                                                  |
+| `worker.ts`, `worker-handler.ts` | Cloudflare Workers adapter: config from variables, client IP, page fallback. `worker-mock.ts` is for local tests only.                                                                             |
 
 ### apps/web
 
@@ -202,6 +203,14 @@ to start with the mock when `NODE_ENV=production`.
 
 ## Deployment shape
 
-One container (multi-stage Dockerfile, non-root, healthcheck on `/healthz`) behind Caddy for TLS. Single instance
-by design: refresh locks and limiter buckets are in memory. Scaling out would need a shared store for both
-(documented in DEPLOY.md, Phase 3).
+The live site is one Cloudflare Worker: Cloudflare's asset server delivers the built web app, and `worker.ts`
+runs the same Hono app for `/api/*` and `/healthz` (D-060). Many short-lived copies run, so anything kept in
+memory (rate-limit buckets, the profile cache, refresh de-duplication) is per copy.
+
+The same app also builds into one container (multi-stage Dockerfile, non-root, healthcheck on `/healthz`) for a
+single server behind Caddy, where that state is shared. See `DEPLOY.md`.
+
+## Signing out
+
+`features/sign-out.ts` flushes the editors, warns about drafts, ends the session, tells other tabs over a
+`BroadcastChannel`, then stops the sync engine and deletes the database (D-063).

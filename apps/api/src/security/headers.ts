@@ -40,21 +40,56 @@ export const PERMISSIONS_POLICY = [
   'usb=()',
 ].join(', ');
 
+/** The headers every response carries; a response may set its own Content-Security-Policy first. */
+export function securityHeaderList(options: { isProduction: boolean }): [string, string][] {
+  return [
+    ['Content-Security-Policy', CONTENT_SECURITY_POLICY],
+    ['X-Content-Type-Options', 'nosniff'],
+    ['Referrer-Policy', 'strict-origin-when-cross-origin'],
+    ['Permissions-Policy', PERMISSIONS_POLICY],
+    ['Cross-Origin-Opener-Policy', 'same-origin'],
+    ['Cross-Origin-Resource-Policy', 'same-origin'],
+    ['X-Frame-Options', 'DENY'],
+    ...(options.isProduction
+      ? ([['Strict-Transport-Security', 'max-age=63072000; includeSubDomains']] as [
+          string,
+          string,
+        ][])
+      : []),
+  ];
+}
+
+export function setSecurityHeaders(headers: Headers, options: { isProduction: boolean }): void {
+  for (const [name, value] of securityHeaderList(options)) {
+    // Routes that need a tighter policy (e.g. /api/raw) set their own CSP first.
+    if (name === 'Content-Security-Policy' && headers.has(name)) continue;
+    headers.set(name, value);
+  }
+}
+
 export function securityHeaders(options: { isProduction: boolean }): MiddlewareHandler {
   return async (c, next) => {
     await next();
-    const h = c.res.headers;
-    // Routes that need a tighter policy (e.g. /api/raw) set their own CSP first.
-    if (!h.has('Content-Security-Policy'))
-      h.set('Content-Security-Policy', CONTENT_SECURITY_POLICY);
-    h.set('X-Content-Type-Options', 'nosniff');
-    h.set('Referrer-Policy', 'strict-origin-when-cross-origin');
-    h.set('Permissions-Policy', PERMISSIONS_POLICY);
-    h.set('Cross-Origin-Opener-Policy', 'same-origin');
-    h.set('Cross-Origin-Resource-Policy', 'same-origin');
-    h.set('X-Frame-Options', 'DENY');
-    if (options.isProduction) {
-      h.set('Strict-Transport-Security', 'max-age=63072000; includeSubDomains');
-    }
+    setSecurityHeaders(c.res.headers, options);
   };
+}
+
+/**
+ * The `_headers` file for Cloudflare's static file server, which serves the built web app there
+ * (the Node server sets the same headers itself).
+ */
+export function cloudflareHeadersFile(): string {
+  const lines = securityHeaderList({ isProduction: true }).map(([n, v]) => `  ${n}: ${v}`);
+  return [
+    '/*',
+    ...lines,
+    '',
+    // The page itself is checked again on every visit, so a new deploy is picked up.
+    '/',
+    '  Cache-Control: no-cache',
+    '',
+    '/assets/*',
+    '  Cache-Control: public, max-age=31536000, immutable',
+    '',
+  ].join('\n');
 }

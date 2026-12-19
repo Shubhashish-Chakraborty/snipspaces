@@ -15,6 +15,18 @@ test.beforeEach(async ({ resetMock }) => {
 const editorTabs = (page: Page) =>
   page.getByRole('tablist', { name: 'Open editors' }).getByRole('tab');
 
+/**
+ * Puts text in the editor exactly (no auto-closing as with typing), one line at a time: in Firefox
+ * the test tool's multi-line insert adds the text twice (typing and pasting do not).
+ */
+async function insertLines(page: Page, text: string) {
+  const lines = text.split('\n');
+  for (const [i, line] of lines.entries()) {
+    if (i > 0) await page.keyboard.press('Enter');
+    if (line !== '') await page.keyboard.insertText(line);
+  }
+}
+
 /** A new gist from the Explorer, with its first file open in the editor. */
 async function newGist(page: Page, filename: string) {
   await page.getByRole('button', { name: 'New Gist', exact: true }).click();
@@ -364,7 +376,8 @@ test('previews Markdown in its own tab, sanitized and without outside requests',
   });
   await signIn(page);
   await newGist(page, 'doc.md');
-  await page.keyboard.insertText(
+  await insertLines(
+    page,
     '# Hello\n\n- [x] done\n\n<img src=x onerror="window.pwned=1">\n\n![t](https://evil.example/p.gif)\n',
   );
   const tabs = editorTabs(page);
@@ -406,7 +419,7 @@ test('opens a preview from the file menu; paste shortcuts are untouched elsewher
 }) => {
   await signIn(page);
   await newGist(page, 'notes.md');
-  await page.keyboard.insertText('# Notes\n');
+  await insertLines(page, '# Notes\n');
   await editorTabs(page).click({ button: 'right' });
   await page.getByRole('menuitem', { name: 'Close All' }).click();
 

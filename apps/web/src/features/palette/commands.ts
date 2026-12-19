@@ -4,10 +4,10 @@ import { editorBridge } from '@/features/editor/editor-bridge';
 import { useExplorer } from '@/features/explorer/explorer-store';
 import { focusExplorer, showSearch } from '@/features/navigation';
 import { keys } from '@/features/shortcut-keys';
+import { signOut } from '@/features/sign-out';
 import type { GistRecord } from '@/lib/db/schema';
 import { useSyncStatus } from '@/lib/sync/status';
 import { usePalette } from '@/stores/palette';
-import { useSessionStore } from '@/stores/session';
 import { useTabs } from '@/stores/tabs';
 import { useThemeStore } from '@/stores/theme';
 import { toast } from '@/stores/toasts';
@@ -58,7 +58,6 @@ export function buildCommands({ gist, filename }: CommandTarget): Command[] {
   const tab = tabs.find((t) => t.key === activeKey);
   const editor = editorBridge.current();
   const preview = actions.previewToggle();
-  const signOut = useSessionStore.getState().signOut;
   const list: (Command | false)[] = [
     { id: 'gist.new', title: 'New Gist', keys: keys.newGist, run: () => void actions.newGist() },
     gist !== undefined && {

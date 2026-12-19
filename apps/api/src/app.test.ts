@@ -442,6 +442,37 @@ describe('GitHub proxy', () => {
   });
 });
 
+describe('write bodies', () => {
+  const post = (body: string) => ({
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body,
+  });
+
+  it('refuses a small body that is not JSON before it reaches GitHub', async () => {
+    const { client, mock } = await createHarness();
+    await client.login();
+    const before = mock.stats().requests;
+    const res = await client.request('/api/github/gists', post('{"files":'));
+    expect(res.status).toBe(400);
+    expect(mock.stats().requests).toBe(before);
+  });
+
+  it('passes a large body on unread, and GitHub still judges it', async () => {
+    const { client } = await createHarness();
+    await client.login();
+    const content = 'x'.repeat(400_000);
+    const good = await client.request(
+      '/api/github/gists',
+      post(JSON.stringify({ files: { 'big.txt': { content } } })),
+    );
+    expect(good.status).toBe(201);
+    const bad = await client.request('/api/github/gists', post(`{"files":"${content}`));
+    expect(bad.status).toBeGreaterThanOrEqual(400);
+    expect(bad.status).toBeLessThan(500);
+  });
+});
+
 describe('raw endpoint', () => {
   it('serves raw content by blob-sha URL with immutable caching and a sandboxed content type', async () => {
     const { client } = await createHarness();
@@ -481,6 +512,25 @@ describe('raw endpoint', () => {
       `/api/raw?url=${encodeURIComponent(truncated?.raw_url ?? '')}`,
     );
     expect((await raw.text()).length).toBe(truncated?.size);
+  });
+
+  // Hydration asks for several files at once. On a host running many copies of the server, each
+  // copy would spend the same single-use refresh token and sign the user out (D-062).
+  it('never refreshes the token: it only needs a signed-in session', async () => {
+    const { client, newClient, mock } = await createHarness();
+    const other = newClient(); // finds a raw URL, so that raw is this client's first request
+    await other.login();
+    const list = gistListSchema.parse(
+      await json(await other.request('/api/github/gists?per_page=5')),
+    );
+    const file = Object.values(list[0]?.files ?? {})[0];
+    mock.control.tokenLifetimeSeconds = 120; // inside the 5-minute refresh margin
+    await client.login();
+    const cookie = client.cookies.get('snipspaces_session');
+    const res = await client.request(`/api/raw?url=${encodeURIComponent(file?.raw_url ?? '')}`);
+    expect(res.status).toBe(200);
+    expect(mock.stats().tokenRefreshes).toBe(0);
+    expect(client.cookies.get('snipspaces_session')).toBe(cookie);
   });
 
   it('rejects anything that is not a gist raw URL, and requires a session', async () => {

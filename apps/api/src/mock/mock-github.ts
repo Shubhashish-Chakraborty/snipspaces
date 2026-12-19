@@ -58,6 +58,8 @@ export interface MockStats {
   /** Conditional GETs answered with 304 (free for the client's quota). */
   notModified: number;
   rateLimitRemaining: number;
+  /** Refresh tokens exchanged for new ones. */
+  tokenRefreshes: number;
 }
 
 export interface MockGitHub {
@@ -151,6 +153,7 @@ export async function createMockGitHub(options: MockGitHubOptions): Promise<Mock
     concurrentViolations: 0,
     writePacingViolations: 0,
     notModified: 0,
+    tokenRefreshes: 0,
   };
   let lastWriteAt = 0;
   let rate = { remaining: RATE_LIMIT, resetAt: now() + RATE_WINDOW_MS };
@@ -168,6 +171,7 @@ export async function createMockGitHub(options: MockGitHubOptions): Promise<Mock
       concurrentViolations: 0,
       writePacingViolations: 0,
       notModified: 0,
+      tokenRefreshes: 0,
     });
     lastWriteAt = 0;
     rate = { remaining: RATE_LIMIT, resetAt: now() + RATE_WINDOW_MS };
@@ -654,6 +658,7 @@ export async function createMockGitHub(options: MockGitHubOptions): Promise<Mock
         });
       }
       usedRefreshTokens.add(refresh);
+      counters.tokenRefreshes += 1;
       return json(issueTokens());
     }
     const code = form.get('code') ?? '';
@@ -789,6 +794,7 @@ export async function createMockGitHub(options: MockGitHubOptions): Promise<Mock
       writePacingViolations: counters.writePacingViolations,
       notModified: counters.notModified,
       rateLimitRemaining: rate.remaining,
+      tokenRefreshes: counters.tokenRefreshes,
     };
   }
 

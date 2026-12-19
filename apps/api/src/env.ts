@@ -29,6 +29,8 @@ export interface AppConfig {
   trustProxy: boolean;
   staticDir?: string;
   mockGithub: boolean;
+  /** How many gists the mock generates (performance measurements). */
+  mockGistCount?: number;
 }
 
 export class ConfigError extends Error {
@@ -119,6 +121,10 @@ const envSchema = z
     TRUST_PROXY: booleanFlag,
     STATIC_DIR: optionalString,
     MOCK_GITHUB: booleanFlag,
+    MOCK_GIST_COUNT: z.preprocess(
+      emptyToUndefined,
+      z.coerce.number().int().min(1).max(10_000).optional(),
+    ),
   })
   .superRefine((env, ctx) => {
     const isProduction = env.NODE_ENV === 'production';
@@ -193,5 +199,6 @@ export function loadConfig(env: Record<string, string | undefined>): AppConfig {
     trustProxy: e.TRUST_PROXY,
     ...(e.STATIC_DIR ? { staticDir: e.STATIC_DIR } : {}),
     mockGithub: e.MOCK_GITHUB,
+    ...(e.MOCK_GIST_COUNT !== undefined ? { mockGistCount: e.MOCK_GIST_COUNT } : {}),
   };
 }

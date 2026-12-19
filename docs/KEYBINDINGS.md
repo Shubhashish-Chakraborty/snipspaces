@@ -24,5 +24,7 @@ characters on macOS.
 
 While a dialog is open, shortcuts do nothing (and the browser's own action is still prevented).
 
-Status: verified in Chromium (Playwright). Firefox and Safari verification is Phase 3 work (Firefox keeps
-Ctrl+Shift+P for a private window; F1 is the alternative).
+Status: the browser tests, shortcuts included, pass in Chromium and WebKit (Safari's engine) on macOS and in
+Firefox on Linux (docs/QUALITY.md). Automated browsers do not have the real browser's own menus and reserved
+keys: in Firefox, Ctrl/Cmd+Shift+P opens a private window (use F1), and it is worth trying ⇧⌘V in a real
+Safari and Chrome.

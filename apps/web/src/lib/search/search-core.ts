@@ -64,12 +64,21 @@ export class InvalidPatternError extends Error {
 const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const WORD = /[\p{L}\p{N}_]/u;
 
+/** Browsers word this differently: always say it is the pattern that is wrong. */
+export function patternProblem(browserMessage: string): string {
+  return /regular expression/i.test(browserMessage)
+    ? browserMessage
+    : `Invalid regular expression: ${browserMessage}`;
+}
+
 export function buildPattern(options: SearchOptions): RegExp {
   const source = options.regex ? options.query : escapeRegExp(options.query);
   try {
     return new RegExp(source, options.matchCase ? 'gm' : 'gim');
   } catch (error) {
-    throw new InvalidPatternError(error instanceof Error ? error.message : 'Invalid pattern');
+    throw new InvalidPatternError(
+      patternProblem(error instanceof Error ? error.message : 'the pattern cannot be read'),
+    );
   }
 }
 

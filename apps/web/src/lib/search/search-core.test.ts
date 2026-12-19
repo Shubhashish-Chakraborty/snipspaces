@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { InvalidPatternError, search, type SearchDoc, type SearchOptions } from './search-core';
+import {
+  InvalidPatternError,
+  patternProblem,
+  search,
+  type SearchDoc,
+  type SearchOptions,
+} from './search-core';
 
 function doc(filename: string, content: string, gistId = 'g1'): SearchDoc {
   return {
@@ -82,5 +88,16 @@ describe('search', () => {
     expect(result.matchCount).toBe(4500);
     expect(result.files.reduce((n, f) => n + f.matches.length, 0)).toBe(1000);
     expect(result.limited).toBe(true);
+  });
+});
+
+describe('patternProblem', () => {
+  // Firefox says only "unterminated parenthetical": the panel must still say what is wrong.
+  it('always says that the regular expression is the problem', () => {
+    expect(patternProblem('unterminated parenthetical')).toBe(
+      'Invalid regular expression: unterminated parenthetical',
+    );
+    const v8 = 'Invalid regular expression: /(/gim: Unterminated group';
+    expect(patternProblem(v8)).toBe(v8);
   });
 });

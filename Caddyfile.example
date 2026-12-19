@@ -1,0 +1,5 @@
+# Copy to Caddyfile and put your domain here. Caddy gets and renews the HTTPS certificate itself.
+app.example.com {
+	encode zstd gzip
+	reverse_proxy app:8787
+}

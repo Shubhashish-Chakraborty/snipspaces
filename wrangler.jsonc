@@ -1,0 +1,28 @@
+// Cloudflare Workers: one Worker serves the website and the API (docs/DEPLOY.md).
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "snipspaces",
+  "main": "apps/api/src/worker.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "send_metrics": false,
+  "assets": {
+    "directory": "apps/web/dist",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*", "/healthz"],
+  },
+  // Secrets (GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET, SESSION_SECRET) are set in the dashboard.
+  "vars": {
+    "NODE_ENV": "production",
+    // The address people open. Change it here when the app moves to another domain.
+    "APP_URL": "https://snipspaces.shubhashish.workers.dev",
+  },
+  // Cloudflare's own request log records whole addresses, query strings included (sign-in codes,
+  // raw file links), so it stays off. The app's log lines carry the path only.
+  "observability": {
+    "enabled": true,
+    "redact_query_string": true,
+    "logs": { "enabled": true, "invocation_logs": false },
+  },
+}

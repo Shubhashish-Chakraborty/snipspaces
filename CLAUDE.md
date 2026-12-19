@@ -18,8 +18,10 @@ pnpm format           # prettier --write
 pnpm test             # vitest (unit + component)
 pnpm e2e              # builds, then playwright against the production build + mock GitHub
                       # (first time: pnpm exec playwright install chromium)
-pnpm build            # production build of web (vite) + api (esbuild bundle)
-pnpm check            # typecheck + lint + test + build  (must pass before every commit to main)
+pnpm build            # production build of web (vite) + api (esbuild bundle) + Cloudflare headers file
+pnpm check            # typecheck + lint + test + build + Worker bundle check (before every commit to main;
+                      # Cloudflare runs it before deploying)
+pnpm e2e:cloudflare   # the browser tests on the Cloudflare Workers runtime, with the mock GitHub
 pnpm check:licenses   # dependency license policy (license-exceptions.json); runs in CI
 ```
 
@@ -29,7 +31,8 @@ pnpm check:licenses   # dependency license policy (license-exceptions.json); run
 apps/web/         Vite + React + TypeScript SPA (the workspace UI)
 apps/api/         Hono server: OAuth, GitHub proxy, static hosting in production
 packages/shared/  zod schemas, shared types, description-convention parser, secret-scan rules
-docs/             ARCHITECTURE.md, API_NOTES.md, SETUP.md, DEPLOY.md, KEYBINDINGS.md, DECISIONS.md
+docs/             ARCHITECTURE.md, API_NOTES.md, SETUP.md, DEPLOY.md, KEYBINDINGS.md, DECISIONS.md, QUALITY.md
+wrangler.jsonc    the live site (Cloudflare Workers); Dockerfile + docker-compose.yml for your own server
 ```
 
 ## Non-negotiable rules
@@ -42,7 +45,8 @@ docs/             ARCHITECTURE.md, API_NOTES.md, SETUP.md, DEPLOY.md, KEYBINDING
 - All non-GET requests require the CSRF header and a matching Origin.
 - Markdown or any user content is rendered only through a sanitizer. No raw `dangerouslySetInnerHTML`.
 - No third-party scripts, trackers or fonts loaded from CDNs. CSP must stay strict.
-- Secrets live in `.env` (git-ignored). Only `.env.example` is committed. Validate env with zod at boot and fail fast.
+- Secrets live in `.env` (git-ignored) or, live, in Cloudflare's dashboard. Only `.env.example` is committed. Validate env with zod at boot and fail fast.
+- Cloudflare's invocation logs stay off (they record query strings), and `logger.ts` imports `pino/pino.js`, never `pino` (the browser build does not redact) (D-061).
 
 ### GitHub API etiquette (the project's core promise is "never hit the limit")
 
@@ -65,6 +69,7 @@ docs/             ARCHITECTURE.md, API_NOTES.md, SETUP.md, DEPLOY.md, KEYBINDING
 
 - Product name: SnipSpaces. Do not use the GitHub logo, Octocat, the VS Code logo or the words "VS Code" / "Visual Studio Code" in UI, domain, repo name or marketing copy. "for GitHub Gists" as plain descriptive text is fine.
 - Footer states: "SnipSpaces is not affiliated with GitHub or Microsoft."
+- The Privacy and Cookies pages describe what the code does. Change them in the same commit as anything that alters what is stored, logged or sent (D-064).
 - Icons: `@vscode/codicons` (verify license, attribution required if CC BY) for the UI, and `material-icon-theme` (MIT) for file types only, via `lib/file-icons.ts`; never ship the logos excluded in `file-icons.plugin.ts` (D-058). Keep a generated third-party licenses page.
 - Only MIT / Apache-2.0 / BSD / ISC dependencies unless the human approves otherwise. CI checks this.
 
@@ -75,6 +80,7 @@ docs/             ARCHITECTURE.md, API_NOTES.md, SETUP.md, DEPLOY.md, KEYBINDING
 - Data flow: UI reads from IndexedDB (`useLiveQuery`), the sync engine writes to it. Components never call fetch directly.
 - Errors: typed error classes, error boundaries, user-facing toasts with actionable text. No swallowed errors.
 - Accessibility is a requirement, not polish: keyboard-complete tree and tabs, visible focus, ARIA roles, contrast >= 4.5:1, `prefers-reduced-motion`.
+- The live server runs as many short-lived copies (Cloudflare Workers): never rely on memory surviving between requests or being shared, and never await a promise another request created (D-060).
 - Keep API handlers on web-standard APIs (fetch, Web Crypto, Request/Response) so the server stays portable to Cloudflare Workers later. No Node-only APIs inside handlers unless isolated behind an adapter.
 - Imports: absolute alias `@/` in web. No circular dependencies. No barrel files that hide cycles.
 - Formatting: Prettier. Lint: ESLint with typescript-eslint, react-hooks, jsx-a11y. Zero warnings policy.

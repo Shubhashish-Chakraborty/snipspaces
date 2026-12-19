@@ -94,7 +94,7 @@ family; it is strictly more permissive.
 
 ## D-015 Client IP for the limiter
 
-`TRUST_PROXY=true` (set in docker-compose behind Caddy) makes the limiter key on the first `X-Forwarded-For` hop;
+`TRUST_PROXY=true` (`DOCKER_TRUST_PROXY` for Compose behind Caddy) makes the limiter key on the first `X-Forwarded-For` hop;
 otherwise the socket address is used. Never trust the header by default.
 
 ## D-016 `GET /user` on session checks uses a conditional request
@@ -400,3 +400,68 @@ the icons.
 `showModal()` focuses the first focusable element, which was cmdk's wrapper: typing went nowhere until an
 arrow key moved focus. The tests missed it because `fill()` focuses the field itself. The palette now focuses
 the input and closes the dialog while it is still in the document, so focus returns to the editor.
+
+## D-060 Hosting: Cloudflare Workers (spec deviation, decided by the human)
+
+The spec planned one VPS with Docker. The human wanted free hosting with no server or card, and chose Cloudflare
+Workers on the free plan at `snipspaces.shubhashish.workers.dev`. One Worker serves the built web app as static
+assets and runs the unchanged Hono app for `/api/*` and `/healthz` (`wrangler.jsonc`, `worker.ts`); Cloudflare
+Builds runs `pnpm check` and deploys every push to `main`. The Docker image, Compose file and Caddy example are
+kept for running on one's own machine or server.
+
+- Static files get their headers from a generated `_headers` file, built from the same list the server uses.
+  Missing files are 404 (not `index.html`, which would then be cached as that file for a year).
+- Source maps are not published. `APP_URL` is a variable in `wrangler.jsonc`; the three secrets live in the
+  dashboard. Without them the API answers 503 with an explanation.
+- The free plan allows 10 ms of CPU per request: request bodies over 256 KB are no longer parsed just to check
+  that they are JSON (GitHub does). A 5 MB save costs about 10 ms on the development machine; only the live
+  site can show Cloudflare's figure.
+- The server runs as many short-lived copies: the sign-in rate limit and the profile cache are per copy (weaker
+  and colder, not wrong). Token refresh de-duplication is per copy too: REST calls are sent one at a time, so
+  only several tabs waking at once could collide.
+- The browser tests also run on the Workers runtime (`pnpm e2e:cloudflare`, and in CI).
+- Rejected: Cloud Run (needs a card, charges possible), Render and Oracle's free server (the human's choice),
+  Pages (only needed for a subdomain the human dropped), Cloudflare Containers (paid plan).
+
+## D-061 Logs on Workers
+
+Bundlers pick pino's browser build, which silently ignores `redact`. `logger.ts` imports `pino/pino.js`, and
+`scripts/check-worker-bundle.mjs` (part of `pnpm check`) fails if the bundle holds the wrong one; redaction was
+also verified in the local Workers runtime. Cloudflare's own invocation log records request URLs with their query
+strings (sign-in codes, raw file links), so it is off, and query strings are redacted in what remains.
+
+## D-062 The raw route never refreshes the token (bug)
+
+`/api/raw` refreshed an expiring token and then returned a response without the new cookie: the single-use
+refresh token was spent and the user was signed out about a minute later. The route does not use the token, so it
+now only checks that there is a session. This also removes the parallel refreshes hydration could cause.
+
+## D-063 Signing out deletes this browser's copy (asked for by the human)
+
+Gists, drafts, history, tabs and folder expansion are deleted on an explicit sign out (settings and theme stay).
+If something is not on GitHub yet, a warning lists it first and Cancel is the default. The database is deleted
+and closed, so a request still in flight cannot write it back, and other open tabs sign out too. An expired
+session deletes nothing: drafts survive until the user signs in again.
+
+## D-064 Legal pages
+
+Privacy, Terms, Cookies and Licenses, for an operator in India, without the "needs legal review" label the spec
+asked for (the human's decision; they have not had a legal review). Privacy and Cookies describe what the code
+does: change them with the code. `/licenses.json` is generated from the installed production dependencies at
+every build.
+
+## D-065 Logo and smaller items
+
+The human's "SS" mark is used for the tab icon, sign-in, welcome, legal pages and link previews (sizes generated
+from their 2000 px files in `public/brand`). The status bar's notification bell did nothing and is removed. The
+sign-in screen now says SnipSpaces stores none of your gists on a server (logs exist, so "nothing" was too much).
+
+## D-066 Offline support and the offline app shell are postponed (decided by the human)
+
+Both are Phase 3 items in the spec. Notes for building them later are kept outside the repository, in the
+parent folder's `DOCS/FUTURE_BUILD.md`.
+
+## D-067 Firefox is tested on Linux
+
+Playwright's Firefox does not start on the development machine's macOS ("Could not find profile folder"), so
+its run was done in a temporary Linux container. WebKit and Chromium run natively.

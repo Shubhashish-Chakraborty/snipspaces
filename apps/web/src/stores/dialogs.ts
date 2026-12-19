@@ -30,6 +30,8 @@ export type DialogRequest =
       kind: 'confirm';
       title: string;
       message: string;
+      /** Listed under the message (file names). */
+      details?: string[];
       confirmLabel: string;
       danger: boolean;
       /** A checkbox that must be ticked before confirming. */
