@@ -357,3 +357,48 @@
     vertical-align: top;
   }
 }
+
+/* Contact page. */
+@layer components {
+  .contact-hero {
+    background: radial-gradient(
+      circle at 0% 0%,
+      color-mix(in srgb, var(--focus) 14%, transparent),
+      transparent 55%
+    );
+  }
+  .contact-portrait {
+    display: flex;
+    height: 184px;
+    width: 184px;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    border: 3px solid var(--focus);
+    border-radius: 9999px;
+    padding: 1px;
+    background: var(--editor-bg);
+  }
+  .contact-card {
+    border: 1px solid var(--border);
+    border-radius: 0.375rem;
+    background: var(--sidebar-bg);
+    transition:
+      border-color 0.15s,
+      transform 0.15s;
+  }
+  .contact-card:hover,
+  .contact-card:focus-visible {
+    border-color: var(--focus);
+    transform: translateY(-2px);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .contact-card {
+      transition: none;
+    }
+    .contact-card:hover,
+    .contact-card:focus-visible {
+      transform: none;
+    }
+  }
+}

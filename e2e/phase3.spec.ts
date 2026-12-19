@@ -104,3 +104,23 @@ for (const [path, title] of [
     expect(cspViolations).toEqual([]);
   });
 }
+
+test('the footer leads to the contact page, which passes axe in both themes', async ({
+  page,
+  context,
+  cspViolations,
+}) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  for (const colorScheme of ['dark', 'light'] as const) {
+    await page.emulateMedia({ colorScheme });
+    await page.goto('/');
+    await page.getByRole('link', { name: 'Contact' }).click();
+    await expect(page).toHaveURL(/\/contact$/);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Talk to the developer');
+    await expectNoA11yViolations(page);
+  }
+  await page.getByRole('button', { name: 'Copy address' }).click();
+  await expect(page.getByRole('button', { name: 'Copied' })).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('@');
+  expect(cspViolations).toEqual([]);
+});

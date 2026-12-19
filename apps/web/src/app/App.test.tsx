@@ -114,13 +114,11 @@ describe('App', () => {
     ['/terms', 'Terms of Service'],
     ['/cookies', 'Cookies'],
     ['/licenses', 'Licenses'],
+    ['/contact', 'Talk to the developer'],
   ])('shows %s to anyone, without signing in', (path, title) => {
     window.history.replaceState(null, '', path);
     renderApp();
     expect(screen.getByRole('heading', { level: 1, name: title })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Contact' })).toHaveAttribute(
-      'href',
-      'mailto:business.imshubh@gmail.com',
-    );
+    expect(screen.getByRole('link', { name: 'Contact' })).toHaveAttribute('href', '/contact');
   });
 });

@@ -1,5 +1,6 @@
 import { AUTH_ERROR_MESSAGES, isAuthErrorCode } from '@snipspaces/shared/api-types';
 import { useEffect, useState, type ReactNode } from 'react';
+import { ContactPage } from '@/components/contact/ContactPage';
 import { CookiesPage } from '@/components/legal/CookiesPage';
 import { LicensesPage } from '@/components/legal/LicensesPage';
 import { PrivacyPage } from '@/components/legal/PrivacyPage';
@@ -65,6 +66,7 @@ const PAGES: Record<string, () => ReactNode> = {
   '/terms': () => <TermsPage />,
   '/cookies': () => <CookiesPage />,
   '/licenses': () => <LicensesPage />,
+  '/contact': () => <ContactPage />,
 };
 
 export function App() {

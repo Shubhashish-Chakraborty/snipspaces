@@ -465,3 +465,10 @@ parent folder's `DOCS/FUTURE_BUILD.md`.
 
 Playwright's Firefox does not start on the development machine's macOS ("Could not find profile folder"), so
 its run was done in a temporary Linux container. WebKit and Chromium run natively.
+
+## D-068 Contact page (asked for by the human)
+
+`/contact` names the developer, with email, their links and prefilled subjects; the footer's "Contact" goes
+there instead of opening a mail program. Details live in `components/contact/profile.ts` (links without an
+address are not shown); the photo is `public/team/developer.jpg`, with initials until it exists. No company
+logos: link icons are generic (the GitHub mark is not allowed).
