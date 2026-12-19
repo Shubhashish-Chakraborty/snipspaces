@@ -79,7 +79,8 @@ flowchart LR
 | `features/search/*`                                       | Search panel, worker and worker client.                                                                                 |
 | `features/palette/*`                                      | Command palette, Quick Open, language picker.                                                                           |
 | `features/timeline`, `features/diff`, `features/conflict` | Revision list, diff tab, conflict view.                                                                                 |
-| `features/markdown`                                       | Sanitized Markdown preview (lazy).                                                                                      |
+| `features/markdown`                                       | The preview tab and the sanitized renderer (lazy).                                                                      |
+| `lib/file-icons.ts`, `file-icons.plugin.ts`               | File type icons: the theme's table at build time, its SVGs as static files.                                             |
 
 ### packages/shared
 

@@ -65,7 +65,7 @@ docs/             ARCHITECTURE.md, API_NOTES.md, SETUP.md, DEPLOY.md, KEYBINDING
 
 - Product name: SnipSpaces. Do not use the GitHub logo, Octocat, the VS Code logo or the words "VS Code" / "Visual Studio Code" in UI, domain, repo name or marketing copy. "for GitHub Gists" as plain descriptive text is fine.
 - Footer states: "SnipSpaces is not affiliated with GitHub or Microsoft."
-- Icons: `@vscode/codicons` (verify license, attribution required if CC BY). Keep a generated third-party licenses page.
+- Icons: `@vscode/codicons` (verify license, attribution required if CC BY) for the UI, and `material-icon-theme` (MIT) for file types only, via `lib/file-icons.ts`; never ship the logos excluded in `file-icons.plugin.ts` (D-058). Keep a generated third-party licenses page.
 - Only MIT / Apache-2.0 / BSD / ISC dependencies unless the human approves otherwise. CI checks this.
 
 ## Code conventions
@@ -91,6 +91,7 @@ docs/             ARCHITECTURE.md, API_NOTES.md, SETUP.md, DEPLOY.md, KEYBINDING
 
 ## Testing
 
+- Test keyboard flows with real key presses: `fill()` focuses the field itself and hides focus bugs (D-059).
 - Unit: description parser, secret scanner, rate limiter, sync reconciliation, cookie crypto, proxy allowlist. These need thorough tests including edge cases.
 - Component: explorer tree, tabs, command palette, dialogs.
 - E2E (Playwright, against mock GitHub): login, load gists, open file, edit, save, conflict, create, delete, search, rate-limit banner. Every test fails on an uncaught page error or a CSP violation.

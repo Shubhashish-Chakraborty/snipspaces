@@ -376,3 +376,27 @@ element marked `data-autofocus`; a dialog replaced by another resolves as cancel
 function handles and timers live at module level anyway, because they connect React views to code outside them
 and hold no app data: the editor bridge (go to line, reveal, language), the draft flushers (from Phase 1) and
 the per-gist auto-save timers. App state stays in Zustand, persisted data in Dexie.
+
+## D-057 Markdown preview is its own tab (replaces the side-by-side split, asked for by the human)
+
+Ctrl/Cmd+Shift+V, "Open Preview" in the file's context menu and palette, and the button above a Markdown file
+all open a "Preview name.md" tab next to it; the same keys (or "Show Source") go back. It shows the unsaved
+text. Ctrl/Cmd+Shift+V is the browser's "paste as plain text", so it is taken over only while a Markdown file
+or its preview is on screen and the focus is not in a text field (the code editor pastes plain text anyway).
+
+## D-058 File icons: Material Icon Theme
+
+Asked for by the human. MIT (`material-icon-theme`), used as data: `apps/web/file-icons.plugin.ts` turns its
+name and extension table into `virtual:file-icons` and serves the SVGs from our own origin, versioned and
+cached forever; only icons on screen are downloaded. The VS Code, Visual Studio and GitHub Copilot logos are
+left out (those files get the next match or the plain file icon). The other marks are their owners'
+trademarks, used only to label file types: include this in the legal review. The licence text ships next to
+the icons. Folder, gist, diff and preview icons stay Codicons, and gist rows keep the lock/globe; Quick Open
+and search results show the file icon first and visibility after the path. Phase 3's offline cache must cover
+the icons.
+
+## D-059 A picker must focus its own input (bug reported by the human)
+
+`showModal()` focuses the first focusable element, which was cmdk's wrapper: typing went nowhere until an
+arrow key moved focus. The tests missed it because `fill()` focuses the field itself. The palette now focuses
+the input and closes the dialog while it is still in the document, so focus returns to the editor.

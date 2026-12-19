@@ -8,7 +8,8 @@ touched. Your gists stay on GitHub; SnipSpaces stores no gist data on any server
 
 **Status:** v0.1 in development; Phases 0 to 2 of 3 are built. You can sign in, browse gists as folders, edit
 and save with conflict protection and a secret warning, search everything locally, jump with Quick Open and the
-command palette, see history as diffs, move and duplicate gists, and preview Markdown. Phase 3 (offline
+command palette, see history as diffs, move and duplicate gists, and preview Markdown in its own tab
+(Ctrl/Cmd+Shift+V). Phase 3 (offline
 support, hardening and deployment) is next.
 
 ## Quick start
@@ -47,6 +48,7 @@ cookies and gist content.
 ## Attribution
 
 Icons: [Codicons](https://github.com/microsoft/vscode-codicons) by Microsoft, licensed
-[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). File type icons:
+[Material Icon Theme](https://github.com/material-extensions/vscode-material-icon-theme), MIT license.
 
 SnipSpaces is not affiliated with GitHub or Microsoft.
