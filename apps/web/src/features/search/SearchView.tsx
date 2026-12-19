@@ -4,6 +4,7 @@
  */
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { Codicon } from '@/components/ui/Codicon';
+import { FileIcon } from '@/components/ui/FileIcon';
 import { Tooltip } from '@/components/ui/Tooltip';
 import { visibilityOf } from '@/components/ui/visibility';
 import { editorBridge } from '@/features/editor/editor-bridge';
@@ -88,15 +89,16 @@ function Results({ outcome }: { outcome: SearchOutcome }) {
               className="flex h-[22px] w-full items-center gap-1 px-2 text-left hover:bg-list-hover"
             >
               <Codicon name={open_ ? 'chevron-down' : 'chevron-right'} />
-              <Codicon
-                name={visibility.icon}
-                label={visibility.description}
-                className={file.isPublic ? '' : 'text-warning'}
-              />
+              <FileIcon filename={file.filename} />
               <span className="shrink-0 truncate">{file.filename}</span>
               <span className="truncate text-xs text-muted">
                 {[...file.folders, file.title].join('/')}
               </span>
+              <Codicon
+                name={visibility.icon}
+                label={visibility.description}
+                className={`shrink-0 ${file.isPublic ? '' : 'text-warning'}`}
+              />
               <span className="ml-auto shrink-0 rounded-full border border-border px-1.5 text-[11px]">
                 {file.matchCount}
               </span>

@@ -11,7 +11,7 @@ import { useDialogs } from '@/stores/dialogs';
 import { usePalette, type PaletteMode } from '@/stores/palette';
 import { useTabs } from '@/stores/tabs';
 import { useWorkbenchStore } from '@/stores/workbench';
-import { newGist, saveActive } from './actions';
+import { newGist, previewToggle, saveActive } from './actions';
 import { focusExplorer, showSearch } from './navigation';
 import { isMac, keys } from './shortcut-keys';
 
@@ -25,6 +25,7 @@ export const SHORTCUTS = [
   { label: 'Close Tab', keys: keys.closeTab },
   { label: 'Toggle Side Bar', keys: keys.toggleSidebar },
   { label: 'Focus Explorer', keys: keys.explorer },
+  { label: 'Markdown Preview', keys: keys.preview },
   { label: 'Move between tabs', keys: '← / →' },
   { label: 'Rename in Explorer', keys: 'F2' },
 ] as const;
@@ -33,6 +34,12 @@ interface Binding {
   run: () => void;
   /** Also works while a picker or dialog is open (switching pickers). */
   picker?: PaletteMode;
+}
+
+/** A text field outside the code editors: there Ctrl/Cmd+Shift+V stays "paste as plain text". */
+function inTextField(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement) || target.closest('.monaco-editor')) return false;
+  return target.matches('input, textarea, [contenteditable="true"]');
 }
 
 function bindingFor(event: KeyboardEvent): Binding | null {
@@ -50,6 +57,11 @@ function bindingFor(event: KeyboardEvent): Binding | null {
   if (primary && plain && event.code === 'KeyP') return picker('files');
   if (primary && shifted && event.code === 'KeyF') return { run: showSearch };
   if (primary && shifted && event.code === 'KeyE') return { run: focusExplorer };
+  // Only taken over when a Markdown file or its preview is on screen.
+  if (primary && shifted && event.code === 'KeyV' && !inTextField(event.target)) {
+    const run = previewToggle();
+    return run ? { run } : null;
+  }
   if (primary && plain && event.code === 'KeyS') return { run: () => void saveActive() };
   if (primary && plain && event.code === 'KeyB') {
     return {

@@ -6,12 +6,14 @@
 import { z } from 'zod';
 import { create } from 'zustand';
 import { db } from '@/lib/db/schema';
+import { isMarkdownFile } from '@/lib/markdown';
 
 export type SpecialTab = 'welcome' | 'settings';
 
 export interface Tab {
   key: string;
-  kind: 'file' | 'diff' | 'conflict' | SpecialTab;
+  /** 'markdown' is the rendered preview of a Markdown file. */
+  kind: 'file' | 'markdown' | 'diff' | 'conflict' | SpecialTab;
   gistId?: string;
   filename?: string;
   preview: boolean;
@@ -23,6 +25,10 @@ export interface Tab {
 
 export function fileTabKey(gistId: string, filename: string): string {
   return `file:${gistId}/${filename}`;
+}
+
+export function markdownTabKey(gistId: string, filename: string): string {
+  return `markdown:${gistId}/${filename}`;
 }
 
 export function diffTabKey(
@@ -40,6 +46,7 @@ export const conflictTabKey = (gistId: string) => `conflict:${gistId}`;
 function keyFor(tab: Tab): string {
   const { kind, gistId = '', filename = '' } = tab;
   if (kind === 'file') return fileTabKey(gistId, filename);
+  if (kind === 'markdown') return markdownTabKey(gistId, filename);
   if (kind === 'diff') return diffTabKey(gistId, filename, tab.from ?? null, tab.to ?? 'current');
   if (kind === 'conflict') return conflictTabKey(gistId);
   return kind;
@@ -60,6 +67,7 @@ interface TabsState {
   restored: boolean;
   openFile: (gistId: string, filename: string, options?: { preview?: boolean }) => void;
   openSpecial: (kind: SpecialTab) => void;
+  openMarkdown: (gistId: string, filename: string) => void;
   openDiff: (gistId: string, filename: string, from: string | null, to: string) => void;
   openConflict: (gistId: string) => void;
   activate: (key: string) => void;
@@ -112,6 +120,11 @@ export const useTabs = create<TabsState>()((set, get) => ({
 
   openSpecial(kind) {
     set(withTab(get(), { key: kind, kind, preview: false }));
+  },
+
+  openMarkdown(gistId, filename) {
+    const key = markdownTabKey(gistId, filename);
+    set(withTab(get(), { key, kind: 'markdown', gistId, filename, preview: false }));
   },
 
   openDiff(gistId, filename, from, to) {
@@ -179,12 +192,19 @@ export const useTabs = create<TabsState>()((set, get) => ({
   },
 
   renameFile(gistId, from, to) {
-    const oldKey = fileTabKey(gistId, from);
-    const newKey = fileTabKey(gistId, to);
-    set({
-      tabs: get().tabs.map((t) => (t.key === oldKey ? { ...t, key: newKey, filename: to } : t)),
-      activeKey: get().activeKey === oldKey ? newKey : get().activeKey,
+    // A preview makes no sense once the file is not Markdown any more.
+    if (!isMarkdownFile(to)) get().close(markdownTabKey(gistId, from));
+    const { tabs, activeKey } = get();
+    let nextActive = activeKey;
+    const next = tabs.map((tab) => {
+      const follows = tab.kind === 'file' || tab.kind === 'markdown';
+      if (!follows || tab.gistId !== gistId || tab.filename !== from) return tab;
+      const renamed = { ...tab, filename: to };
+      renamed.key = keyFor(renamed);
+      if (tab.key === activeKey) nextActive = renamed.key;
+      return renamed;
     });
+    set({ tabs: next, activeKey: nextActive });
   },
 
   async restore() {
@@ -210,7 +230,7 @@ const savedTabsSchema = z.object({
   tabs: z.array(
     z.object({
       key: z.string(),
-      kind: z.enum(['file', 'diff', 'conflict', 'welcome', 'settings']),
+      kind: z.enum(['file', 'markdown', 'diff', 'conflict', 'welcome', 'settings']),
       gistId: z.string().optional(),
       filename: z.string().optional(),
       from: z.string().nullable().optional(),

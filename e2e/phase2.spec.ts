@@ -12,6 +12,20 @@ test.beforeEach(async ({ resetMock }) => {
   await resetMock();
 });
 
+const editorTabs = (page: Page) =>
+  page.getByRole('tablist', { name: 'Open editors' }).getByRole('tab');
+
+/** A new gist from the Explorer, with its first file open in the editor. */
+async function newGist(page: Page, filename: string) {
+  await page.getByRole('button', { name: 'New Gist', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'New Gist' });
+  await dialog.getByLabel('First file name').fill(filename);
+  await dialog.getByRole('button', { name: 'Create' }).click();
+  await expect(editorTabs(page).and(page.getByRole('tab', { name: filename }))).toBeVisible();
+  await expect(page.locator('.monaco-editor .view-lines')).toBeVisible({ timeout: 15_000 });
+  await page.locator('.monaco-editor .view-lines').click();
+}
+
 /**
  * Hydration fetches every file in the background; searching the whole library needs it done. The
  * status bar cannot tell "not started yet" from "finished", so ask the browser's database.
@@ -282,6 +296,42 @@ test('Quick Open finds a file by gist title, and the palette opens with F1 and C
   expect(cspViolations).toEqual([]);
 });
 
+test('a picker takes typing at once, and focus ends up in the file', async ({ page }) => {
+  await signIn(page);
+  const gist = await plainGist(page);
+  await expect(page.getByTestId('sync-status')).toHaveText('Synced');
+  const quickOpen = page.getByRole('combobox', { name: 'Go to File' });
+  const editorText = page.locator('.monaco-editor .view-lines').first();
+  const stem = gist.file.replace(/\.\w+$/, '');
+
+  // Only real key presses from here: `fill()` would focus the box by itself and hide the bug.
+  await page.keyboard.press('ControlOrMeta+P');
+  await expect(quickOpen).toBeFocused();
+  await page.keyboard.type(stem);
+  await expect(quickOpen).toHaveValue(stem);
+  await page.keyboard.press('Enter');
+  await expect(editorText).toBeVisible({ timeout: 15_000 });
+  await page.keyboard.type('qq1');
+  await expect(editorText).toContainText('qq1');
+
+  // Choosing the file that is already open, and cancelling with Escape, both return to the editor.
+  await page.keyboard.press('ControlOrMeta+P');
+  await page.keyboard.type(stem);
+  await page.keyboard.press('Enter');
+  await expect(quickOpen).toBeHidden();
+  await page.keyboard.type('qq2');
+  await expect(editorText).toContainText('qq2');
+  await page.keyboard.press('F1');
+  const palette = page.getByRole('combobox', { name: 'Command Palette' });
+  await expect(palette).toBeFocused();
+  await page.keyboard.type('theme');
+  await expect(palette).toHaveValue('theme');
+  await page.keyboard.press('Escape');
+  await expect(palette).toBeHidden();
+  await page.keyboard.type('qq3');
+  await expect(editorText).toContainText('qq3');
+});
+
 test('the timeline shows what a revision changed, as a diff', async ({ page, cspViolations }) => {
   await signIn(page);
   const gist = await plainGist(page);
@@ -303,7 +353,7 @@ test('the timeline shows what a revision changed, as a diff', async ({ page, csp
   expect(cspViolations).toEqual([]);
 });
 
-test('previews Markdown beside the editor, sanitized and without outside requests', async ({
+test('previews Markdown in its own tab, sanitized and without outside requests', async ({
   page,
   cspViolations,
 }) => {
@@ -313,24 +363,81 @@ test('previews Markdown beside the editor, sanitized and without outside request
       outside.push(r.url());
   });
   await signIn(page);
-  await page.getByRole('button', { name: 'New Gist', exact: true }).click();
-  const dialog = page.getByRole('dialog', { name: 'New Gist' });
-  await dialog.getByLabel('First file name').fill('doc.md');
-  await dialog.getByRole('button', { name: 'Create' }).click();
-  await expect(page.locator('.monaco-editor .view-lines')).toBeVisible({ timeout: 15_000 });
-  await page.locator('.monaco-editor .view-lines').click();
+  await newGist(page, 'doc.md');
   await page.keyboard.insertText(
     '# Hello\n\n- [x] done\n\n<img src=x onerror="window.pwned=1">\n\n![t](https://evil.example/p.gif)\n',
   );
-  await page.getByRole('button', { name: 'Open Preview to the Side' }).click();
+  const tabs = editorTabs(page);
+  const selected = tabs.and(page.locator('[aria-selected="true"]'));
   const preview = page.getByRole('region', { name: 'Markdown preview' });
+
+  // Straight after typing, before the draft debounce: the preview must still show the text.
+  await page.keyboard.press('ControlOrMeta+Shift+V');
+  await expect(selected).toHaveAccessibleName('Preview doc.md');
+  await expect(tabs).toHaveCount(2);
   await expect(preview.getByRole('heading', { name: 'Hello' })).toBeVisible();
+  await expect(preview).toBeFocused();
+  await expect(page.locator('.monaco-editor')).toHaveCount(0);
   await expect(preview.getByRole('link', { name: /Image: t/ })).toBeVisible();
   await expect(preview.locator('img, script, [onerror]')).toHaveCount(0);
   expect(await page.evaluate(() => (window as { pwned?: number }).pwned)).toBeUndefined();
   await expectNoA11yViolations(page);
+
+  // The same keys go back to the file, where typing continues; the preview tab follows along.
+  await page.keyboard.press('ControlOrMeta+Shift+V');
+  await expect(selected).toHaveAccessibleName('doc.md, unsaved changes');
+  await expect(page.locator('.monaco-editor .view-lines')).toContainText('Hello');
+  await page.keyboard.type('more words');
+  await tabs.filter({ hasText: 'Preview doc.md' }).click();
+  await expect(preview).toContainText('more words');
+  await page.getByRole('button', { name: 'Show Source' }).click();
+  await page.getByRole('button', { name: 'Open Preview' }).click();
+  await expect(tabs).toHaveCount(2);
+
+  // The preview tab is a tab like any other: it survives a reload.
+  await page.reload();
+  await expect(preview.getByRole('heading', { name: 'Hello' })).toBeVisible();
   expect(outside).toEqual([]);
   expect(cspViolations).toEqual([]);
+});
+
+test('opens a preview from the file menu; paste shortcuts are untouched elsewhere', async ({
+  page,
+}) => {
+  await signIn(page);
+  await newGist(page, 'notes.md');
+  await page.keyboard.insertText('# Notes\n');
+  await editorTabs(page).click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Close All' }).click();
+
+  // Filtering expands the matches, so the file row itself is on screen.
+  await page.getByRole('searchbox', { name: 'Filter gists' }).fill('notes.md');
+  await page.getByRole('treeitem', { name: /^notes\.md/ }).click({ button: 'right' });
+  await page.getByRole('menuitem', { name: /Open Preview/ }).click();
+  await expect(editorTabs(page)).toHaveAccessibleName('Preview notes.md');
+  await expect(page.getByRole('heading', { name: 'Notes' })).toBeVisible();
+
+  // Records whether the app swallowed Ctrl/Cmd+Shift+V (it is the browser's plain-text paste).
+  await page.evaluate(() => {
+    window.addEventListener(
+      'keydown',
+      (e) => {
+        if (e.code === 'KeyV') document.body.dataset.swallowed = String(e.defaultPrevented);
+      },
+      { capture: true },
+    );
+  });
+  const swallowed = async () => {
+    await page.keyboard.press('ControlOrMeta+Shift+V');
+    return page.evaluate(() => document.body.dataset.swallowed);
+  };
+
+  // In a text field while a preview is open: left alone.
+  await page.getByRole('searchbox', { name: 'Filter gists' }).click();
+  expect(await swallowed()).toBe('false');
+  // With a file on screen that is not Markdown: left alone.
+  await newGist(page, 'code.ts');
+  expect(await swallowed()).toBe('false');
 });
 
 // The diff editor has its own Linux-only defaults (see D-044).

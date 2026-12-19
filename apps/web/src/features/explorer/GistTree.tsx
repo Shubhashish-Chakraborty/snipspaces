@@ -32,11 +32,14 @@ import {
   type RefObject,
 } from 'react';
 import { Codicon } from '@/components/ui/Codicon';
+import { FileIcon } from '@/components/ui/FileIcon';
 import { visibilityOf } from '@/components/ui/visibility';
 import * as actions from '@/features/actions';
+import { keys } from '@/features/shortcut-keys';
+import { isMarkdownFile } from '@/lib/markdown';
 import { fileKey, flattenTree, rowLabel, type TreeNode, type TreeRow } from './tree-model';
 import { useExplorer } from './explorer-store';
-import { useTabs } from '@/stores/tabs';
+import { markdownTabKey, useTabs } from '@/stores/tabs';
 
 const ROW_HEIGHT = 22;
 const INDENT = 8;
@@ -45,14 +48,6 @@ const menuContent = 'z-50 min-w-52 border border-menu-border bg-menu py-1 text-m
 const menuItem =
   'flex h-6 cursor-default items-center px-6 outline-none select-none data-highlighted:bg-menu-selection data-highlighted:text-list-active-fg data-disabled:opacity-50';
 const separator = 'my-1 h-px bg-menu-border';
-
-function fileIcon(filename: string): string {
-  const ext = filename.split('.').pop()?.toLowerCase() ?? '';
-  if (['md', 'markdown', 'txt'].includes(ext)) return 'markdown';
-  if (['json', 'yaml', 'yml', 'toml'].includes(ext)) return 'json';
-  if (['png', 'jpg', 'jpeg', 'gif', 'svg', 'webp'].includes(ext)) return 'file-media';
-  return 'file-code';
-}
 
 interface GistTreeProps {
   nodes: TreeNode[];
@@ -227,7 +222,9 @@ export function GistTree({ nodes, label, expandAll, emptyMessage }: GistTreeProp
                 const { node } = row;
                 const isFocused = item.index === focusIndex;
                 const isOpen =
-                  node.kind === 'file' && activeTabKey === fileKey(node.gistId, node.filename);
+                  node.kind === 'file' &&
+                  (activeTabKey === fileKey(node.gistId, node.filename) ||
+                    activeTabKey === markdownTabKey(node.gistId, node.filename));
                 return (
                   // Keyboard interaction lives on the tree element (aria-activedescendant pattern), so
                   // rows are deliberately not focusable and only need pointer handlers.
@@ -400,7 +397,7 @@ function TreeRowContent({ row }: { row: TreeRow }) {
   return (
     <>
       {twistie}
-      <Codicon name={fileIcon(node.filename)} className="shrink-0" />
+      <FileIcon filename={node.filename} />
       <span className={`truncate ${node.isNew ? 'italic' : ''}`}>{node.filename}</span>
       {node.dirty && (
         <span
@@ -496,6 +493,17 @@ function RowMenu({ row }: { row: TreeRow }) {
       >
         Open
       </ContextMenu.Item>
+      {isMarkdownFile(node.filename) && (
+        <ContextMenu.Item
+          className={`group ${menuItem}`}
+          onSelect={() => useTabs.getState().openMarkdown(node.gistId, node.filename)}
+        >
+          Open Preview
+          <kbd className="ml-auto pl-6 font-mono text-xs text-muted group-data-highlighted:text-list-active-fg">
+            {keys.preview}
+          </kbd>
+        </ContextMenu.Item>
+      )}
       <ContextMenu.Item
         className={menuItem}
         onSelect={() => void actions.renameFile(node.gistId, node.filename)}

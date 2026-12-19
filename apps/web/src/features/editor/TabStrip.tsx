@@ -17,6 +17,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { ContextMenu } from 'radix-ui';
 import { useRef, type KeyboardEvent } from 'react';
 import { Codicon } from '@/components/ui/Codicon';
+import { FileIcon } from '@/components/ui/FileIcon';
 import { versionLabel } from '@/features/diff/version-label';
 import { ancestorKeys, fileKey } from '@/features/explorer/tree-model';
 import { useExplorer } from '@/features/explorer/explorer-store';
@@ -63,6 +64,7 @@ const ICONS: Record<Tab['kind'], string> = {
   settings: 'settings-gear',
   welcome: 'info',
   file: 'file-code',
+  markdown: 'open-preview',
   diff: 'git-compare',
   conflict: 'warning',
 };
@@ -71,6 +73,7 @@ function tabLabel(tab: Tab): string {
   if (tab.kind === 'settings') return 'Settings';
   if (tab.kind === 'welcome') return 'Welcome';
   if (tab.kind === 'conflict') return 'Resolve conflict';
+  if (tab.kind === 'markdown') return `Preview ${tab.filename ?? ''}`;
   if (tab.kind === 'diff') {
     return `${tab.filename ?? ''} (${versionLabel(tab.from ?? null)} ↔ ${versionLabel(tab.to ?? 'current')})`;
   }
@@ -92,7 +95,6 @@ function TabItem({
     id: tab.key,
   });
   const { activate, close, pin } = useTabs.getState();
-  const icon = ICONS[tab.kind];
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.key === 'ArrowRight') focusNeighbour(1);
@@ -136,7 +138,11 @@ function TabItem({
               : 'bg-tab text-tab-fg hover:text-tab-active-fg'
           } ${tab.preview ? 'italic' : ''}`}
         >
-          <Codicon name={icon} className="text-link" />
+          {tab.kind === 'file' && tab.filename !== undefined ? (
+            <FileIcon filename={tab.filename} />
+          ) : (
+            <Codicon name={ICONS[tab.kind]} className="text-link" />
+          )}
           <span className="max-w-48 truncate">{tabLabel(tab)}</span>
           {/* Mouse-only control (aria-hidden); keyboard users close with Delete or Alt+W. */}
           <span
@@ -177,7 +183,7 @@ function TabItem({
           <ContextMenu.Item className={menuItem} onSelect={() => useTabs.getState().closeAll()}>
             Close All
           </ContextMenu.Item>
-          {tab.kind === 'file' && (
+          {(tab.kind === 'file' || tab.kind === 'markdown') && (
             <>
               <ContextMenu.Separator className="my-1 h-px bg-menu-border" />
               <ContextMenu.Item className={menuItem} onSelect={() => void copyPath(tab)}>

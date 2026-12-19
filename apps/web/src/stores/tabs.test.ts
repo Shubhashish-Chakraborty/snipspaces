@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { db } from '@/lib/db/schema';
-import { conflictTabKey, diffTabKey, useTabs } from './tabs';
+import { conflictTabKey, diffTabKey, fileTabKey, markdownTabKey, useTabs } from './tabs';
 
 const tabs = () => useTabs.getState().tabs;
 const active = () => useTabs.getState().activeKey;
@@ -66,5 +66,43 @@ describe('tabs', () => {
     expect(tabs().map((t) => t.kind)).toEqual(['file', 'diff', 'conflict']);
     expect(tabs()[1]).toMatchObject({ from: null, to: 'current' });
     expect(active()).toBe('d');
+  });
+
+  it('keeps a Markdown preview tab next to its file, through rename and gist id changes', () => {
+    const { openFile, openMarkdown } = useTabs.getState();
+    openFile('local1', 'a.md');
+    openMarkdown('local1', 'a.md');
+    openMarkdown('local1', 'a.md'); // focuses the same tab
+    expect(tabs().map((t) => t.kind)).toEqual(['file', 'markdown']);
+
+    useTabs.getState().renameFile('local1', 'a.md', 'b.md');
+    useTabs.getState().remapGist('local1', 'g9');
+    expect(tabs().map((t) => t.key)).toEqual([
+      fileTabKey('g9', 'b.md'),
+      markdownTabKey('g9', 'b.md'),
+    ]);
+    expect(active()).toBe(markdownTabKey('g9', 'b.md'));
+  });
+
+  it('closes the preview when the file stops being Markdown', () => {
+    const { openFile, openMarkdown } = useTabs.getState();
+    openFile('g1', 'a.md');
+    openMarkdown('g1', 'a.md');
+    useTabs.getState().renameFile('g1', 'a.md', 'a.txt');
+    expect(tabs().map((t) => t.key)).toEqual([fileTabKey('g1', 'a.txt')]);
+    expect(active()).toBe(fileTabKey('g1', 'a.txt'));
+  });
+
+  it('restores preview tabs after a reload', async () => {
+    const saved = {
+      key: markdownTabKey('g1', 'a.md'),
+      kind: 'markdown',
+      gistId: 'g1',
+      filename: 'a.md',
+      preview: false,
+    };
+    await db.setMeta('tabs', { tabs: [saved], activeKey: saved.key });
+    await useTabs.getState().restore();
+    expect(tabs()).toEqual([saved]);
   });
 });

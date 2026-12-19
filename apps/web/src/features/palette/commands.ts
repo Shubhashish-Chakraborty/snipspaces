@@ -7,7 +7,6 @@ import { keys } from '@/features/shortcut-keys';
 import type { GistRecord } from '@/lib/db/schema';
 import { useSyncStatus } from '@/lib/sync/status';
 import { usePalette } from '@/stores/palette';
-import { isMarkdownFile, usePreview } from '@/stores/preview';
 import { useSessionStore } from '@/stores/session';
 import { useTabs } from '@/stores/tabs';
 import { useThemeStore } from '@/stores/theme';
@@ -58,6 +57,7 @@ export function buildCommands({ gist, filename }: CommandTarget): Command[] {
   const { activeKey, tabs } = useTabs.getState();
   const tab = tabs.find((t) => t.key === activeKey);
   const editor = editorBridge.current();
+  const preview = actions.previewToggle();
   const signOut = useSessionStore.getState().signOut;
   const list: (Command | false)[] = [
     { id: 'gist.new', title: 'New Gist', keys: keys.newGist, run: () => void actions.newGist() },
@@ -111,12 +111,12 @@ export function buildCommands({ gist, filename }: CommandTarget): Command[] {
       title: 'Format Document',
       run: () => editor.format(),
     },
-    tab?.kind === 'file' &&
-      isMarkdownFile(tab.filename ?? '') && {
-        id: 'editor.preview',
-        title: 'Open Preview to the Side',
-        run: () => usePreview.getState().toggle(tab.key),
-      },
+    preview !== null && {
+      id: 'editor.preview',
+      title: tab?.kind === 'markdown' ? 'Show Source' : 'Open Preview',
+      keys: keys.preview,
+      run: preview,
+    },
     gist !== undefined && {
       id: 'timeline.show',
       title: 'Show Timeline',

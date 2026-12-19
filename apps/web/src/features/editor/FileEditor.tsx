@@ -3,46 +3,22 @@
  * runs autosave. Monaco itself is lazy-loaded so the workspace renders without it.
  */
 import { useLiveQuery } from 'dexie-react-hooks';
-import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Group, Panel, Separator } from 'react-resizable-panels';
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 import { Codicon } from '@/components/ui/Codicon';
 import * as actions from '@/features/actions';
 import { db } from '@/lib/db/schema';
-import { describeEngineError, type OpenResult } from '@/lib/sync/engine';
 import { engine } from '@/lib/sync/instance';
-import { isMarkdownFile, usePreview } from '@/stores/preview';
 import { useSettingsStore } from '@/stores/settings';
 import { useTabs } from '@/stores/tabs';
 import { useThemeStore } from '@/stores/theme';
 import { scheduleAutosave } from './autosave';
 import { registerFlusher } from './draft-flush';
+import { EditorLoading, Notice } from './Notice';
+import { useFileLoad } from './use-file-load';
 
 const MonacoEditor = lazy(() => import('./monaco/MonacoEditor'));
-const MarkdownPreview = lazy(() => import('@/features/markdown/MarkdownPreview'));
 
 const DRAFT_DEBOUNCE_MS = 300;
-
-type LoadState =
-  | { status: 'loading' }
-  | { status: 'ready'; result: OpenResult }
-  | { status: 'error'; message: string };
-
-function Notice({ icon, children }: { icon: string; children: React.ReactNode }) {
-  return (
-    <div className="flex h-full flex-col items-center justify-center gap-3 p-8 text-center">
-      <Codicon name={icon} className="text-3xl! text-muted" />
-      {children}
-    </div>
-  );
-}
-
-function EditorLoading() {
-  return (
-    <div aria-busy="true" aria-label="Loading editor" className="h-full p-4">
-      <div className="h-3 w-1/3 animate-pulse bg-list-hover motion-reduce:animate-none" />
-    </div>
-  );
-}
 
 export function FileEditor({
   gistId,
@@ -64,9 +40,7 @@ export function FileEditor({
   );
   const settings = useSettingsStore((s) => s.settings);
   const theme = useThemeStore((s) => s.theme);
-  const [load, setLoad] = useState<LoadState>({ status: 'loading' });
   const pending = useRef<{ value: string; timer: ReturnType<typeof setTimeout> } | null>(null);
-  const showPreview = usePreview((s) => s.open.has(tabKey)) && isMarkdownFile(filename);
   // The saved version the editor text is based on. A newer one may reach the database before the
   // editor shows it, and typing in between must still be detected as a conflict.
   const shownBase = useRef<{ updatedAt: string; contentKey: string } | undefined>(undefined);
@@ -76,22 +50,7 @@ export function FileEditor({
       shownBase.current = { updatedAt: gist.updatedAt, contentKey: file.contentKey };
   }, [draft, file, gist]);
 
-  const contentKey = file?.contentKey;
-  const hasContent = file?.content !== undefined;
-  useEffect(() => {
-    let cancelled = false;
-    engine.openFile(gistId, filename).then(
-      (result) => {
-        if (!cancelled) setLoad({ status: 'ready', result });
-      },
-      (error: unknown) => {
-        if (!cancelled) setLoad({ status: 'error', message: describeEngineError(error) });
-      },
-    );
-    return () => {
-      cancelled = true;
-    };
-  }, [gistId, filename, contentKey, hasContent]);
+  const load = useFileLoad(gistId, filename, file?.contentKey, file?.content !== undefined);
 
   const flush = useCallback(async () => {
     const current = pending.current;
@@ -213,33 +172,21 @@ export function FileEditor({
             This file is larger than 5 MB and opens read-only to keep the browser responsive.
           </div>
         )}
-        <Group orientation="horizontal" className="min-h-0 flex-1">
-          <Panel id="source" minSize={200}>
-            <Suspense fallback={<EditorLoading />}>
-              <MonacoEditor
-                modelKey={tabKey}
-                filename={filename}
-                value={value}
-                hasPendingEdit={() => pending.current !== null}
-                readOnly={readOnly}
-                theme={theme}
-                settings={settings}
-                onChange={onChange}
-                onBlur={onBlur}
-              />
-            </Suspense>
-          </Panel>
-          {showPreview && (
-            <>
-              <Separator className="w-px bg-border outline-none hover:bg-focus focus-visible:bg-focus data-[separator=active]:bg-focus" />
-              <Panel id="preview" minSize={200}>
-                <Suspense fallback={<EditorLoading />}>
-                  <MarkdownPreview content={value} />
-                </Suspense>
-              </Panel>
-            </>
-          )}
-        </Group>
+        <div className="min-h-0 flex-1">
+          <Suspense fallback={<EditorLoading />}>
+            <MonacoEditor
+              modelKey={tabKey}
+              filename={filename}
+              value={value}
+              hasPendingEdit={() => pending.current !== null}
+              readOnly={readOnly}
+              theme={theme}
+              settings={settings}
+              onChange={onChange}
+              onBlur={onBlur}
+            />
+          </Suspense>
+        </div>
       </>
     );
   }

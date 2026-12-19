@@ -3,6 +3,7 @@
  * shown as text, never executed, and no image or other resource is fetched from third parties
  * (the CSP blocks them anyway); images appear as links the user can choose to open.
  */
+import { useEffect, useRef } from 'react';
 import Markdown, { type Components } from 'react-markdown';
 import rehypeSanitize from 'rehype-sanitize';
 import remarkGfm from 'remark-gfm';
@@ -52,8 +53,14 @@ const components: Components = {
 };
 
 export default function MarkdownPreview({ content }: { content: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  // So the arrow and page keys scroll it right away. Never takes focus from something that has it.
+  useEffect(() => {
+    if (document.activeElement === document.body) ref.current?.focus({ preventScroll: true });
+  }, []);
   return (
     <div
+      ref={ref}
       role="region"
       aria-label="Markdown preview"
       tabIndex={0}

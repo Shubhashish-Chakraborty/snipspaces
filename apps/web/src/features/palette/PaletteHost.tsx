@@ -5,8 +5,17 @@
  */
 import { Command } from 'cmdk';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import { Codicon } from '@/components/ui/Codicon';
+import { FileIcon } from '@/components/ui/FileIcon';
 import { visibilityOf } from '@/components/ui/visibility';
 import { editorBridge } from '@/features/editor/editor-bridge';
 import { db } from '@/lib/db/schema';
@@ -69,17 +78,18 @@ function useRows(mode: PaletteMode, query: string): Row[] | null {
           run: () => useTabs.getState().openFile(item.gistId, item.filename),
           content: (
             <>
-              <Codicon
-                name={visibility.icon}
-                label={visibility.description}
-                className={item.isPublic ? '' : 'text-warning'}
-              />
+              <FileIcon filename={item.filename} />
               <span className="truncate">
                 <Highlight text={item.filename} positions={positions} />
               </span>
               <span className="ml-auto truncate pl-3 text-xs text-muted group-data-[selected=true]:text-list-active-fg">
                 {[...item.folders, item.title].join(' / ')}
               </span>
+              <Codicon
+                name={visibility.icon}
+                label={visibility.description}
+                className={`shrink-0 ${item.isPublic ? '' : 'text-warning'}`}
+              />
             </>
           ),
         };
@@ -127,6 +137,7 @@ function useRows(mode: PaletteMode, query: string): Row[] | null {
 function Palette({ mode }: { mode: PaletteMode }) {
   const close = usePalette((s) => s.close);
   const ref = useRef<HTMLDialogElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState('');
   const rows = useRows(mode, query);
   // The selected row is ours, not cmdk's: after typing it is always the best match (Enter right
@@ -134,9 +145,13 @@ function Palette({ mode }: { mode: PaletteMode }) {
   const [picked, setPicked] = useState('');
   const selected = rows?.some((row) => row.id === picked) ? picked : (rows?.[0]?.id ?? '');
 
-  useEffect(() => {
+  // A layout effect, so close() runs while the dialog is still in the document: only then does the
+  // browser hand focus back to where it was (the editor, usually).
+  useLayoutEffect(() => {
     const dialog = ref.current;
     if (dialog && !dialog.open) dialog.showModal();
+    // showModal() focuses the first focusable element, which is cmdk's wrapper, not the input.
+    inputRef.current?.focus();
     return () => dialog?.close();
   }, []);
 
@@ -183,6 +198,7 @@ function Palette({ mode }: { mode: PaletteMode }) {
         loop
       >
         <Command.Input
+          ref={inputRef}
           value={query}
           onValueChange={(value) => {
             setQuery(value);

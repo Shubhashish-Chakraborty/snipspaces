@@ -3,29 +3,31 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { Codicon } from '@/components/ui/Codicon';
 import { Tooltip } from '@/components/ui/Tooltip';
 import { visibilityOf } from '@/components/ui/visibility';
+import { previewToggle } from '@/features/actions';
 import { ConflictTab } from '@/features/conflict/ConflictTab';
 import { DiffTab } from '@/features/diff/DiffTab';
 import { versionLabel } from '@/features/diff/version-label';
+import { MarkdownTab } from '@/features/markdown/MarkdownTab';
 import { SettingsView } from '@/features/settings/SettingsView';
 import { WelcomeView } from '@/features/welcome/WelcomeView';
+import { keys } from '@/features/shortcut-keys';
 import { db } from '@/lib/db/schema';
-import { isMarkdownFile, usePreview } from '@/stores/preview';
+import { isMarkdownFile } from '@/lib/markdown';
 import { useTabs, type Tab } from '@/stores/tabs';
 import { FileEditor } from './FileEditor';
 import { TabStrip } from './TabStrip';
 
-function PreviewButton({ tabKey }: { tabKey: string }) {
-  const open = usePreview((s) => s.open.has(tabKey));
+/** Switches between a Markdown file and its preview tab. */
+function PreviewButton({ label, icon }: { label: string; icon: string }) {
   return (
-    <Tooltip content={open ? 'Close Preview' : 'Open Preview to the Side'}>
+    <Tooltip content={`${label} (${keys.preview})`}>
       <button
         type="button"
-        aria-label="Open Preview to the Side"
-        aria-pressed={open}
-        onClick={() => usePreview.getState().toggle(tabKey)}
-        className={`ml-auto flex h-5 w-5 shrink-0 items-center justify-center rounded-sm ${open ? 'bg-list-hover text-fg' : 'hover:bg-list-hover'}`}
+        aria-label={label}
+        onClick={() => previewToggle()?.()}
+        className="ml-auto flex h-5 w-5 shrink-0 items-center justify-center rounded-sm hover:bg-list-hover"
       >
-        <Codicon name="open-preview" />
+        <Codicon name={icon} />
       </button>
     </Tooltip>
   );
@@ -68,8 +70,9 @@ function Breadcrumbs({ tab }: { tab: Tab }) {
         ))}
       </ol>
       {tab.kind === 'file' && isMarkdownFile(tab.filename ?? '') && (
-        <PreviewButton tabKey={tab.key} />
+        <PreviewButton label="Open Preview" icon="open-preview" />
       )}
+      {tab.kind === 'markdown' && <PreviewButton label="Show Source" icon="go-to-file" />}
     </nav>
   );
 }
@@ -92,6 +95,13 @@ export function EditorGroup() {
           >
             {active.kind === 'conflict' ? (
               <ConflictTab key={active.key} gistId={active.gistId} />
+            ) : active.kind === 'markdown' && active.filename ? (
+              <MarkdownTab
+                key={active.key}
+                tabKey={active.key}
+                gistId={active.gistId}
+                filename={active.filename}
+              />
             ) : active.kind === 'diff' && active.filename ? (
               <DiffTab
                 key={active.key}

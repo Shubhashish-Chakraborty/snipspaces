@@ -9,6 +9,7 @@ export const keys = {
   quickOpen: `${mod}+P`,
   search: `${mod}+${shift}+F`,
   explorer: `${mod}+${shift}+E`,
+  preview: `${mod}+${shift}+V`,
   newGist: 'Alt+N',
   closeTab: 'Alt+W',
   toggleSidebar: `${mod}+B`,

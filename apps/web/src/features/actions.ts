@@ -6,6 +6,7 @@
 import { displayTitle, sanitizeFolders } from '@snipspaces/shared/description';
 import { AuthRequiredError, NetworkError } from '@/lib/api/http';
 import { db, type GistRecord } from '@/lib/db/schema';
+import { isMarkdownFile } from '@/lib/markdown';
 import { describeEngineError, validateFilename } from '@/lib/sync/engine';
 import { ConflictError, GistDeletedError } from '@/lib/sync/errors';
 import { PRIORITY } from '@/lib/sync/governor';
@@ -13,7 +14,13 @@ import { engine } from '@/lib/sync/instance';
 import { SecretsFoundError } from '@/lib/sync/secret-gate';
 import { dialogs } from '@/stores/dialogs';
 import { useSettingsStore } from '@/stores/settings';
-import { conflictTabKey, fileTabKey, parseFileTabKey, useTabs } from '@/stores/tabs';
+import {
+  conflictTabKey,
+  fileTabKey,
+  markdownTabKey,
+  parseFileTabKey,
+  useTabs,
+} from '@/stores/tabs';
 import { toast } from '@/stores/toasts';
 import { flushEditors } from './editor/draft-flush';
 import { editorBridge } from './editor/editor-bridge';
@@ -64,6 +71,21 @@ export function activeContext(): { gistId: string; filename?: string } | null {
 export function activeFile(): { gistId: string; filename: string } | null {
   const { activeKey } = useTabs.getState();
   return activeKey ? parseFileTabKey(activeKey) : null;
+}
+
+/**
+ * What Ctrl/Cmd+Shift+V does now: a Markdown file and its preview tab, back and forth. Null when
+ * neither is on screen.
+ */
+export function previewToggle(): (() => void) | null {
+  const { tabs, activeKey, openMarkdown, openFile: openSource } = useTabs.getState();
+  const tab = tabs.find((t) => t.key === activeKey);
+  const gistId = tab?.gistId;
+  const filename = tab?.filename;
+  if (gistId === undefined || filename === undefined) return null;
+  if (tab?.kind === 'markdown') return () => openSource(gistId, filename);
+  if (tab?.kind === 'file' && isMarkdownFile(filename)) return () => openMarkdown(gistId, filename);
+  return null;
 }
 
 export function openFile(gistId: string, filename: string, preview = false): void {
@@ -269,6 +291,7 @@ export async function deleteFile(gistId: string, filename: string): Promise<void
   try {
     await engine.deleteFile(gistId, filename);
     useTabs.getState().close(fileTabKey(gistId, filename));
+    useTabs.getState().close(markdownTabKey(gistId, filename));
   } catch (error) {
     fail(error);
   }
