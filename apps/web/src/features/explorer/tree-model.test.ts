@@ -1,7 +1,14 @@
 import { parseDescription } from '@snipspaces/shared/description';
 import { describe, expect, it } from 'vitest';
 import type { DraftRecord, GistRecord } from '@/lib/db/schema';
-import { buildTree, flattenTree, fuzzyMatch, rowLabel, type TreeNode } from './tree-model';
+import {
+  buildTree,
+  flattenTree,
+  fuzzyMatch,
+  revealPath,
+  rowLabel,
+  type TreeNode,
+} from './tree-model';
 
 function gist(
   id: string,
@@ -126,5 +133,22 @@ describe('fuzzyMatch', () => {
     expect(fuzzyMatch('RDM', 'README.md')).toBe(true);
     expect(fuzzyMatch('mdr', 'README.md')).toBe(false);
     expect(fuzzyMatch('', 'anything')).toBe(true);
+  });
+});
+
+describe('revealPath', () => {
+  const file = (key: string) => ({ kind: 'file', key }) as TreeNode;
+  const nodes = [
+    {
+      kind: 'folder',
+      key: 'folder:Work',
+      children: [{ kind: 'gist', key: 'gist:1', children: [file('file:1/a.ts')] }],
+    },
+  ] as unknown as TreeNode[];
+
+  it('gives the folders and gist around a row, or null when it is not in the tree', () => {
+    expect(revealPath(nodes, 'file:1/a.ts')).toEqual(['folder:Work', 'gist:1']);
+    expect(revealPath(nodes, 'gist:1')).toEqual(['folder:Work']);
+    expect(revealPath(nodes, 'file:1/b.ts')).toBeNull();
   });
 });

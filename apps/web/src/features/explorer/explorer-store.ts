@@ -18,6 +18,9 @@ interface ExplorerState {
   expanded: Set<string>;
   /** Key of the focused/selected row. */
   selected: string | null;
+  /** The last opening of a tab whose row was shown, so it is done once. */
+  revealed: string | null;
+  reveal: (token: string, key: string, ancestors: string[]) => void;
   filter: string;
   setExpanded: (key: string, expanded: boolean) => void;
   expandMany: (keys: string[]) => void;
@@ -39,6 +42,11 @@ function persist(expanded: Set<string>): void {
 export const useExplorer = create<ExplorerState>()((set, get) => ({
   expanded: loadExpanded(),
   selected: null,
+  revealed: null,
+  reveal(token, key, ancestors) {
+    get().expandMany(ancestors);
+    set({ selected: key, revealed: token });
+  },
   filter: '',
   setExpanded(key, value) {
     const expanded = new Set(get().expanded);
@@ -63,7 +71,7 @@ export const useExplorer = create<ExplorerState>()((set, get) => ({
     } catch {
       // Storage unavailable: there was nothing stored.
     }
-    set({ expanded: new Set(), selected: null, filter: '' });
+    set({ expanded: new Set(), selected: null, revealed: null, filter: '' });
   },
   setFilter: (filter) => set({ filter }),
 }));

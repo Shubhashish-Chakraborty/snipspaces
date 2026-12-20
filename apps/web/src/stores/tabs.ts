@@ -64,6 +64,8 @@ export function parseFileTabKey(key: string): { gistId: string; filename: string
 interface TabsState {
   tabs: Tab[];
   activeKey: string | null;
+  /** Counts opening and switching to tabs, also the one already in front (the explorer follows). */
+  activations: number;
   restored: boolean;
   openFile: (gistId: string, filename: string, options?: { preview?: boolean }) => void;
   openSpecial: (kind: SpecialTab) => void;
@@ -109,129 +111,136 @@ function withTab(state: { tabs: Tab[]; activeKey: string | null }, tab: Tab) {
   return { tabs: next, activeKey: tab.key };
 }
 
-export const useTabs = create<TabsState>()((set, get) => ({
-  tabs: [],
-  activeKey: null,
-  restored: false,
+export const useTabs = create<TabsState>()((set, get) => {
+  const open = (tab: Tab) => {
+    set({ ...withTab(get(), tab), activations: get().activations + 1 });
+  };
+  return {
+    tabs: [],
+    activeKey: null,
+    activations: 0,
+    restored: false,
 
-  openFile(gistId, filename, options = {}) {
-    const preview = options.preview ?? false;
-    const key = fileTabKey(gistId, filename);
-    set(withTab(get(), { key, kind: 'file', gistId, filename, preview }));
-  },
+    openFile(gistId, filename, options = {}) {
+      const preview = options.preview ?? false;
+      const key = fileTabKey(gistId, filename);
+      open({ key, kind: 'file', gistId, filename, preview });
+    },
 
-  openSpecial(kind) {
-    set(withTab(get(), { key: kind, kind, preview: false }));
-  },
+    openSpecial(kind) {
+      open({ key: kind, kind, preview: false });
+    },
 
-  openMarkdown(gistId, filename) {
-    const key = markdownTabKey(gistId, filename);
-    set(withTab(get(), { key, kind: 'markdown', gistId, filename, preview: false }));
-  },
+    openMarkdown(gistId, filename) {
+      const key = markdownTabKey(gistId, filename);
+      open({ key, kind: 'markdown', gistId, filename, preview: false });
+    },
 
-  openDiff(gistId, filename, from, to) {
-    const key = diffTabKey(gistId, filename, from, to);
-    set(withTab(get(), { key, kind: 'diff', gistId, filename, from, to, preview: true }));
-  },
+    openDiff(gistId, filename, from, to) {
+      const key = diffTabKey(gistId, filename, from, to);
+      open({ key, kind: 'diff', gistId, filename, from, to, preview: true });
+    },
 
-  openConflict(gistId) {
-    set(withTab(get(), { key: conflictTabKey(gistId), kind: 'conflict', gistId, preview: false }));
-  },
+    openConflict(gistId) {
+      open({ key: conflictTabKey(gistId), kind: 'conflict', gistId, preview: false });
+    },
 
-  activate(key) {
-    if (get().tabs.some((t) => t.key === key)) set({ activeKey: key });
-  },
+    activate(key) {
+      if (get().tabs.some((t) => t.key === key))
+        set({ activeKey: key, activations: get().activations + 1 });
+    },
 
-  pin(key) {
-    set({ tabs: get().tabs.map((t) => (t.key === key ? { ...t, preview: false } : t)) });
-  },
+    pin(key) {
+      set({ tabs: get().tabs.map((t) => (t.key === key ? { ...t, preview: false } : t)) });
+    },
 
-  close(key) {
-    const { tabs, activeKey } = get();
-    const index = tabs.findIndex((t) => t.key === key);
-    if (index === -1) return;
-    const next = tabs.filter((t) => t.key !== key);
-    const neighbour = next[Math.min(index, next.length - 1)];
-    set({ tabs: next, activeKey: activeKey === key ? (neighbour?.key ?? null) : activeKey });
-  },
+    close(key) {
+      const { tabs, activeKey } = get();
+      const index = tabs.findIndex((t) => t.key === key);
+      if (index === -1) return;
+      const next = tabs.filter((t) => t.key !== key);
+      const neighbour = next[Math.min(index, next.length - 1)];
+      set({ tabs: next, activeKey: activeKey === key ? (neighbour?.key ?? null) : activeKey });
+    },
 
-  closeOthers(key) {
-    set({ tabs: get().tabs.filter((t) => t.key === key), activeKey: key });
-  },
+    closeOthers(key) {
+      set({ tabs: get().tabs.filter((t) => t.key === key), activeKey: key });
+    },
 
-  closeAll() {
-    set({ tabs: [], activeKey: null });
-  },
+    closeAll() {
+      set({ tabs: [], activeKey: null });
+    },
 
-  move(fromKey, toKey) {
-    const tabs = [...get().tabs];
-    const from = tabs.findIndex((t) => t.key === fromKey);
-    const to = tabs.findIndex((t) => t.key === toKey);
-    if (from === -1 || to === -1 || from === to) return;
-    const [moved] = tabs.splice(from, 1);
-    if (moved) tabs.splice(to, 0, moved);
-    set({ tabs });
-  },
+    move(fromKey, toKey) {
+      const tabs = [...get().tabs];
+      const from = tabs.findIndex((t) => t.key === fromKey);
+      const to = tabs.findIndex((t) => t.key === toKey);
+      if (from === -1 || to === -1 || from === to) return;
+      const [moved] = tabs.splice(from, 1);
+      if (moved) tabs.splice(to, 0, moved);
+      set({ tabs });
+    },
 
-  remapGist(from, to) {
-    const { tabs, activeKey } = get();
-    let nextActive = activeKey;
-    const remapped = tabs.map((tab) => {
-      if (tab.gistId !== from) return tab;
-      const moved = { ...tab, gistId: to };
-      moved.key = keyFor(moved);
-      if (tab.key === activeKey) nextActive = moved.key;
-      return moved;
-    });
-    set({ tabs: remapped, activeKey: nextActive });
-  },
+    remapGist(from, to) {
+      const { tabs, activeKey } = get();
+      let nextActive = activeKey;
+      const remapped = tabs.map((tab) => {
+        if (tab.gistId !== from) return tab;
+        const moved = { ...tab, gistId: to };
+        moved.key = keyFor(moved);
+        if (tab.key === activeKey) nextActive = moved.key;
+        return moved;
+      });
+      set({ tabs: remapped, activeKey: nextActive });
+    },
 
-  removeGist(gistId) {
-    const { tabs, activeKey } = get();
-    const next = tabs.filter((t) => t.gistId !== gistId);
-    const activeGone = !next.some((t) => t.key === activeKey);
-    set({ tabs: next, activeKey: activeGone ? (next.at(-1)?.key ?? null) : activeKey });
-  },
+    removeGist(gistId) {
+      const { tabs, activeKey } = get();
+      const next = tabs.filter((t) => t.gistId !== gistId);
+      const activeGone = !next.some((t) => t.key === activeKey);
+      set({ tabs: next, activeKey: activeGone ? (next.at(-1)?.key ?? null) : activeKey });
+    },
 
-  renameFile(gistId, from, to) {
-    // A preview makes no sense once the file is not Markdown any more.
-    if (!isMarkdownFile(to)) get().close(markdownTabKey(gistId, from));
-    const { tabs, activeKey } = get();
-    let nextActive = activeKey;
-    const next = tabs.map((tab) => {
-      const follows = tab.kind === 'file' || tab.kind === 'markdown';
-      if (!follows || tab.gistId !== gistId || tab.filename !== from) return tab;
-      const renamed = { ...tab, filename: to };
-      renamed.key = keyFor(renamed);
-      if (tab.key === activeKey) nextActive = renamed.key;
-      return renamed;
-    });
-    set({ tabs: next, activeKey: nextActive });
-  },
+    renameFile(gistId, from, to) {
+      // A preview makes no sense once the file is not Markdown any more.
+      if (!isMarkdownFile(to)) get().close(markdownTabKey(gistId, from));
+      const { tabs, activeKey } = get();
+      let nextActive = activeKey;
+      const next = tabs.map((tab) => {
+        const follows = tab.kind === 'file' || tab.kind === 'markdown';
+        if (!follows || tab.gistId !== gistId || tab.filename !== from) return tab;
+        const renamed = { ...tab, filename: to };
+        renamed.key = keyFor(renamed);
+        if (tab.key === activeKey) nextActive = renamed.key;
+        return renamed;
+      });
+      set({ tabs: next, activeKey: nextActive });
+    },
 
-  reset() {
-    clearTimeout(persistTimer);
-    set({ tabs: [], activeKey: null, restored: false });
-  },
+    reset() {
+      clearTimeout(persistTimer);
+      set({ tabs: [], activeKey: null, restored: false });
+    },
 
-  async restore() {
-    const saved = await db.getMeta<unknown>('tabs');
-    const parsed = savedTabsSchema.safeParse(saved);
-    if (parsed.success) {
-      const tabs = parsed.data.tabs.map((t) => ({
-        key: t.key,
-        kind: t.kind,
-        preview: t.preview,
-        ...(t.gistId !== undefined ? { gistId: t.gistId } : {}),
-        ...(t.filename !== undefined ? { filename: t.filename } : {}),
-        ...(t.from !== undefined ? { from: t.from } : {}),
-        ...(t.to !== undefined ? { to: t.to } : {}),
-      }));
-      set({ tabs, activeKey: parsed.data.activeKey });
-    }
-    set({ restored: true });
-  },
-}));
+    async restore() {
+      const saved = await db.getMeta<unknown>('tabs');
+      const parsed = savedTabsSchema.safeParse(saved);
+      if (parsed.success) {
+        const tabs = parsed.data.tabs.map((t) => ({
+          key: t.key,
+          kind: t.kind,
+          preview: t.preview,
+          ...(t.gistId !== undefined ? { gistId: t.gistId } : {}),
+          ...(t.filename !== undefined ? { filename: t.filename } : {}),
+          ...(t.from !== undefined ? { from: t.from } : {}),
+          ...(t.to !== undefined ? { to: t.to } : {}),
+        }));
+        set({ tabs, activeKey: parsed.data.activeKey });
+      }
+      set({ restored: true });
+    },
+  };
+});
 
 const savedTabsSchema = z.object({
   tabs: z.array(

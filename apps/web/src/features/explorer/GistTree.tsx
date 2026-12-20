@@ -37,7 +37,15 @@ import { visibilityOf } from '@/components/ui/visibility';
 import * as actions from '@/features/actions';
 import { keys } from '@/features/shortcut-keys';
 import { isMarkdownFile } from '@/lib/markdown';
-import { fileKey, flattenTree, rowLabel, type TreeNode, type TreeRow } from './tree-model';
+import {
+  fileKey,
+  flattenTree,
+  gistKey,
+  revealPath,
+  rowLabel,
+  type TreeNode,
+  type TreeRow,
+} from './tree-model';
 import { useExplorer } from './explorer-store';
 import { markdownTabKey, useTabs } from '@/stores/tabs';
 
@@ -79,9 +87,27 @@ export function GistTree({ nodes, label, expandAll, emptyMessage }: GistTreeProp
   const focusIndex = selectedIndex === -1 ? 0 : selectedIndex;
   const rowId = (key: string) => `${treeId}-${encodeURIComponent(key)}`;
 
+  // Follow the editor: whenever a tab is opened or switched to, show its file (its gist for a
+  // conflict view). The keyboard stays where it is. A row hidden by the filter waits for it.
+  const activeTab = useTabs((s) => s.tabs.find((t) => t.key === s.activeKey));
+  const activations = useTabs((s) => s.activations);
+  const reveal = useExplorer((s) => s.reveal);
+  const revealed = useExplorer((s) => s.revealed);
+  useEffect(() => {
+    if (activeTab?.gistId === undefined) return;
+    const token = `${activeTab.key}#${activations}`;
+    if (token === revealed) return;
+    const key =
+      activeTab.filename === undefined
+        ? gistKey(activeTab.gistId)
+        : fileKey(activeTab.gistId, activeTab.filename);
+    const ancestors = revealPath(nodes, key);
+    if (ancestors) reveal(token, key, ancestors);
+  }, [activeTab, activations, revealed, nodes, reveal]);
+
   useEffect(() => {
     if (selectedIndex !== -1) virtualizer.scrollToIndex(selectedIndex, { align: 'auto' });
-  }, [selectedIndex, virtualizer]);
+  }, [selectedIndex, revealed, virtualizer]);
 
   // Dragging a gist: any row stands for a folder (a gist or file row means "its folder").
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }));
@@ -244,7 +270,7 @@ export function GistTree({ nodes, label, expandAll, emptyMessage }: GistTreeProp
                       node.kind === 'folder' && drag?.over === node.path.join('/')
                         ? 'bg-list-active text-list-active-fg'
                         : isFocused
-                          ? 'bg-list-hover group-focus-within/tree:bg-list-active group-focus-within/tree:text-list-active-fg group-focus-within/tree:outline group-focus-within/tree:outline-1 group-focus-within/tree:-outline-offset-1 group-focus-within/tree:outline-focus'
+                          ? `${node.key === selected ? 'bg-list-selected' : 'bg-list-hover'} group-focus-within/tree:bg-list-active group-focus-within/tree:text-list-active-fg group-focus-within/tree:outline group-focus-within/tree:outline-1 group-focus-within/tree:-outline-offset-1 group-focus-within/tree:outline-focus`
                           : isOpen
                             ? 'bg-list-hover'
                             : 'hover:bg-list-hover'

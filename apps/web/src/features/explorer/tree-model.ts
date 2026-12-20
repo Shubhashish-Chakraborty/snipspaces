@@ -193,6 +193,17 @@ export function ancestorKeys(gist: GistRecord): string[] {
   return keys;
 }
 
+/** The keys of the folders and gist around a row, outermost first; null if the tree lacks it. */
+export function revealPath(nodes: readonly TreeNode[], key: string): string[] | null {
+  for (const node of nodes) {
+    if (node.key === key) return [];
+    if (node.kind === 'file') continue;
+    const inside = revealPath(node.children, key);
+    if (inside) return [node.key, ...inside];
+  }
+  return null;
+}
+
 export function rowLabel(node: TreeNode): string {
   if (node.kind === 'folder') return node.name;
   if (node.kind === 'gist') return node.title;

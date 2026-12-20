@@ -28,6 +28,7 @@
   --fg: #cccccc;
   --muted-fg: #9d9d9d;
   --list-hover-bg: #2a2d2e;
+  --list-selected-bg: #323238;
   --list-active-bg: #094771;
   --list-active-fg: #ffffff;
   --input-bg: #3c3c3c;
@@ -71,6 +72,7 @@
     --fg: #3b3b3b;
     --muted-fg: #616161;
     --list-hover-bg: #e8e8e8;
+    --list-selected-bg: #e4e6f1;
     --list-active-bg: #0060c0;
     --list-active-fg: #ffffff;
     --input-bg: #ffffff;
@@ -114,6 +116,7 @@
   --fg: #3b3b3b;
   --muted-fg: #616161;
   --list-hover-bg: #e8e8e8;
+  --list-selected-bg: #e4e6f1;
   --list-active-bg: #0060c0;
   --list-active-fg: #ffffff;
   --input-bg: #ffffff;
@@ -158,6 +161,7 @@
   --color-fg: var(--fg);
   --color-muted: var(--muted-fg);
   --color-list-hover: var(--list-hover-bg);
+  --color-list-selected: var(--list-selected-bg);
   --color-list-active: var(--list-active-bg);
   --color-list-active-fg: var(--list-active-fg);
   --color-input: var(--input-bg);

@@ -488,3 +488,10 @@ The key was claimed only with a Markdown file on screen, so in other files the b
 text" put the clipboard into them. It is now always claimed inside the workspace, in editors and text fields
 alike, and does nothing when there is nothing to preview. Ctrl/Cmd+V pastes as before. Matched by key position
 or letter, for layouts where V sits elsewhere.
+
+## D-071 The explorer follows the editor (bug reported by the human)
+
+Only the other direction worked: a row already on screen got a faint background. Now every opening of or
+switch to a tab expands the file's folders and gist, selects the row and scrolls to it, without moving the
+keyboard. A conflict view selects its gist. A row hidden by the filter box or by another view is shown when it
+can be; the filter is never cleared. The selected row has its own, clearer colour when the tree is not focused.
