@@ -44,6 +44,7 @@ wrangler.jsonc    the live site (Cloudflare Workers); Dockerfile + docker-compos
 - Every proxy route is allowlisted by method and path pattern. Anything else returns 404. No open proxying, no user-controlled hosts (SSRF).
 - All non-GET requests require the CSRF header and a matching Origin.
 - Markdown or any user content is rendered only through a sanitizer. No raw `dangerouslySetInnerHTML`.
+- The server calls GitHub and, for the contact form only, Resend. The form is public: keep its recipient fixed by configuration, keep its limits, and never log or store what people send (D-072).
 - No third-party scripts, trackers or fonts loaded from CDNs. CSP must stay strict.
 - Secrets live in `.env` (git-ignored) or, live, in Cloudflare's dashboard. Only `.env.example` is committed. Validate env with zod at boot and fail fast.
 - Cloudflare's invocation logs stay off (they record query strings), and `logger.ts` imports `pino/pino.js`, never `pino` (the browser build does not redact) (D-061).

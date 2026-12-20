@@ -24,4 +24,6 @@ export interface Services {
   refresher: SessionRefresher;
   /** Per-session limiter for proxy and raw routes (keyed by login). */
   sessionLimiter: TokenBucketLimiter;
+  /** Per-address limiter for the public contact form. */
+  contactLimiter: TokenBucketLimiter;
 }

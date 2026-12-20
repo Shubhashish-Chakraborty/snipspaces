@@ -19,6 +19,8 @@ services:
       GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-}
       SESSION_SECRET: ${SESSION_SECRET:-}
       SESSION_SECRET_PREVIOUS: ${SESSION_SECRET_PREVIOUS:-}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      CONTACT_TO: ${CONTACT_TO:-}
       MOCK_GITHUB: ${MOCK_GITHUB:-false}
 
   # HTTPS in front of the app, only with `--profile https`.

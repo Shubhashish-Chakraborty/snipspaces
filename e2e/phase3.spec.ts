@@ -124,3 +124,47 @@ test('the footer leads to the contact page, which passes axe in both themes', as
   expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('@');
   expect(cspViolations).toEqual([]);
 });
+
+test('a visitor writes from the contact page; a failure loses nothing', async ({
+  page,
+  cspViolations,
+  baseURL,
+}) => {
+  const mockControl = (data: object) =>
+    page.request.post('/api/mock-github/__control', {
+      data,
+      headers: { 'x-snipspaces-csrf': '1', Origin: baseURL ?? '' },
+    });
+  await page.goto('/contact');
+  await page.getByRole('button', { name: /Report a bug/ }).click();
+  await expect(page.getByRole('textbox', { name: 'Your name' })).toBeFocused();
+  // Real key presses, Tab between the boxes: the hidden trap is never reached.
+  await page.keyboard.type('Asha');
+  await page.keyboard.press('Tab');
+  await page.keyboard.type('asha@example.test');
+  await page.keyboard.press('Tab');
+  await page.keyboard.type('Saving');
+  await page.keyboard.press('Tab');
+  await page.keyboard.type('Saving a large file did nothing.');
+  await expectNoA11yViolations(page);
+
+  await mockControl({ emailFails: true });
+  await page.getByRole('button', { name: 'Send message' }).click();
+  await expect(page.getByRole('alert')).toContainText('could not be sent');
+  await expect(page.getByRole('textbox', { name: 'Message' })).toHaveValue(
+    'Saving a large file did nothing.',
+  );
+  await expectNoA11yViolations(page);
+
+  await mockControl({ emailFails: false });
+  await page.getByRole('button', { name: 'Send message' }).click();
+  await expect(page.getByText('Message sent. Thank you!')).toBeVisible();
+  await expectNoA11yViolations(page);
+  const { emails } = (await (await page.request.get('/api/mock-github/__control')).json()) as {
+    emails: { reply_to: string; subject: string }[];
+  };
+  expect(emails).toMatchObject([
+    { reply_to: 'asha@example.test', subject: '[SnipSpaces: Bug report] Saving' },
+  ]);
+  expect(cspViolations).toEqual([]);
+});

@@ -10,6 +10,7 @@ import { createGitHubOAuth } from './auth/oauth.ts';
 import { createSessionRefresher } from './auth/refresh.ts';
 import { createAuthRoutes } from './auth/routes.ts';
 import { createCookieJar } from './auth/session.ts';
+import { createContactRoute } from './contact/route.ts';
 import { createSealer } from './crypto/cookie-crypto.ts';
 import type { AppConfig } from './env.ts';
 import { createGitHubProxy } from './github/proxy.ts';
@@ -36,6 +37,9 @@ export interface AppDependencies {
     session: { capacity: number; refillPerSecond: number };
   };
 }
+
+/** Five messages at once, then one every two minutes: a person, not a mailing run. */
+const CONTACT_LIMIT = { capacity: 5, refillPerSecond: 1 / 120 };
 
 const DEFAULT_LIMITS = {
   // These stop floods, not normal use: the client paces raw hydration to <= 20 requests/s and
@@ -71,6 +75,7 @@ export async function createApp(deps: AppDependencies): Promise<Hono<AppEnv>> {
     oauth,
     refresher: createSessionRefresher({ oauth, logger }),
     sessionLimiter: new TokenBucketLimiter(limits.session),
+    contactLimiter: new TokenBucketLimiter(CONTACT_LIMIT),
   };
   const ipLimiter = new TokenBucketLimiter(limits.ip);
 
@@ -119,6 +124,10 @@ export async function createApp(deps: AppDependencies): Promise<Hono<AppEnv>> {
   app.route('/api/auth', createAuthRoutes(services));
   app.route('/api/github', createGitHubProxy(services));
   app.route('/api/raw', createRawRoute(services));
+  app.route(
+    '/api/contact',
+    createContactRoute(services, (c) => deps.getClientIp?.(c)),
+  );
   if (mock) app.route('/api/mock-github', mock.browserApp);
   app.all('/api/*', (c) => jsonError(c, 404, 'not_found', 'Not found.'));
 

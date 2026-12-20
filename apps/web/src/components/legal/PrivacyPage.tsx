@@ -49,6 +49,24 @@ export function PrivacyPage() {
         </p>
       </Section>
 
+      <Section title="The contact form">
+        <p>
+          If you write to us through the <a href="/contact">Contact page</a>, we receive your name,
+          email address, subject and message, and use them only to answer you. Our server passes
+          them to <strong>Resend</strong>, which delivers them as an email to our mailbox at
+          Google’s Gmail. We keep no database of messages; they stay in that mailbox, and Resend
+          keeps a record of the emails it sent for a limited time. See the{' '}
+          <a
+            href="https://resend.com/legal/privacy-policy"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Resend Privacy Policy
+          </a>
+          .
+        </p>
+      </Section>
+
       <Section title="Server records">
         <p>
           For each request our server writes down the method, the address path (which can contain a
@@ -88,6 +106,10 @@ export function PrivacyPage() {
               Cloudflare Privacy Policy
             </a>
             .
+          </li>
+          <li>
+            <strong>Resend</strong> and <strong>Google (Gmail)</strong> receive what you send
+            through the contact form, and nothing else: see “The contact form” above.
           </li>
         </ul>
         <p>

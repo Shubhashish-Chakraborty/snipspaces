@@ -17,6 +17,8 @@
     "NODE_ENV": "production",
     // The address people open. Change it here when the app moves to another domain.
     "APP_URL": "https://snipspaces.shubhashish.workers.dev",
+    // Where the contact form's mail goes (the Resend account's own address). The key is a secret.
+    "CONTACT_TO": "business.imshubh@gmail.com",
   },
   // Cloudflare's own request log records whole addresses, query strings included (sign-in codes,
   // raw file links), so it stays off. The app's log lines carry the path only.

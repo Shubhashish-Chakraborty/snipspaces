@@ -23,11 +23,12 @@ builds and deploys every push to `main`.
 5. Add the secrets: **Workers & Pages** > `snipspaces` > **Settings** > **Variables and Secrets** > **Add**,
    type **Secret**, for each of:
 
-   | Name                   | Value                                                             |
-   | ---------------------- | ----------------------------------------------------------------- |
-   | `GITHUB_CLIENT_ID`     | From the production GitHub OAuth App                              |
-   | `GITHUB_CLIENT_SECRET` | From the same app (shown once; generate a new one if lost)        |
-   | `SESSION_SECRET`       | `openssl rand -base64 32`, different from the one on your machine |
+   | Name                   | Value                                                                           |
+   | ---------------------- | ------------------------------------------------------------------------------- |
+   | `GITHUB_CLIENT_ID`     | From the production GitHub OAuth App                                            |
+   | `GITHUB_CLIENT_SECRET` | From the same app (shown once; generate a new one if lost)                      |
+   | `SESSION_SECRET`       | `openssl rand -base64 32`, different from the one on your machine               |
+   | `RESEND_API_KEY`       | Contact form: an API key from resend.com, signed up with `CONTACT_TO`'s address |
 
    Then select **Deploy**. Until the secrets exist, the site loads but says the server is not set up.
 

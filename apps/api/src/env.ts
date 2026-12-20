@@ -27,6 +27,8 @@ export interface AppConfig {
   maxBodyBytes: number;
   logLevel: 'fatal' | 'error' | 'warn' | 'info' | 'debug' | 'trace' | 'silent';
   trustProxy: boolean;
+  /** The contact form's mail: absent until a Resend key and an address are set. */
+  contact?: { apiKey: string; to: string };
   staticDir?: string;
   mockGithub: boolean;
   /** How many gists the mock generates (performance measurements). */
@@ -119,6 +121,8 @@ const envSchema = z
       z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
     ),
     TRUST_PROXY: booleanFlag,
+    RESEND_API_KEY: optionalString,
+    CONTACT_TO: z.preprocess(emptyToUndefined, z.email().optional()),
     STATIC_DIR: optionalString,
     MOCK_GITHUB: booleanFlag,
     MOCK_GIST_COUNT: z.preprocess(
@@ -179,6 +183,9 @@ export function loadConfig(env: Record<string, string | undefined>): AppConfig {
   }
   const e = result.data;
   const ephemeral = e.SESSION_SECRET === undefined;
+  // The mock catches every outbound call, so it can have a pretend key and address.
+  const resendKey = e.RESEND_API_KEY ?? (e.MOCK_GITHUB ? 'mock-resend-key' : undefined);
+  const contactTo = e.CONTACT_TO ?? (e.MOCK_GITHUB ? 'owner@example.test' : undefined);
   return {
     nodeEnv: e.NODE_ENV,
     isProduction: e.NODE_ENV === 'production',
@@ -197,6 +204,7 @@ export function loadConfig(env: Record<string, string | undefined>): AppConfig {
     maxBodyBytes: e.MAX_BODY_BYTES,
     logLevel: e.LOG_LEVEL,
     trustProxy: e.TRUST_PROXY,
+    ...(resendKey && contactTo ? { contact: { apiKey: resendKey, to: contactTo } } : {}),
     ...(e.STATIC_DIR ? { staticDir: e.STATIC_DIR } : {}),
     mockGithub: e.MOCK_GITHUB,
     ...(e.MOCK_GIST_COUNT !== undefined ? { mockGistCount: e.MOCK_GIST_COUNT } : {}),

@@ -5,6 +5,7 @@
  *   api.github.com              REST: user, rate_limit, gists CRUD, commits, revisions, star, forks, revoke
  *   github.com/login/oauth      authorize page (browser-facing) and token endpoint with PKCE + refresh
  *   gist.githubusercontent.com  raw content addressed by blob sha
+ *   api.resend.com              the contact form's mail (kept, never sent)
  * Plus ETags/304s, x-ratelimit-* headers, Link pagination, and switches to simulate primary and
  * secondary rate limits. It also records protocol violations (concurrent REST calls, writes less
  * than 1 s apart) so tests can assert the client behaves.
@@ -48,6 +49,16 @@ export interface MockControl {
   tokenLifetimeSeconds: number;
   /** Artificial latency for REST responses, to make concurrency observable. */
   latencyMs: number;
+  /** The mail service answers with an error. */
+  emailFails: boolean;
+}
+
+export interface MockEmail {
+  from: string;
+  to: string[];
+  reply_to: string;
+  subject: string;
+  text: string;
 }
 
 export interface MockStats {
@@ -68,6 +79,8 @@ export interface MockGitHub {
   browserApp: Hono;
   control: MockControl;
   stats: () => MockStats;
+  /** What the contact form mailed. */
+  emails: () => MockEmail[];
   reset: () => Promise<void>;
 }
 
@@ -86,6 +99,7 @@ const DEFAULT_CONTROL: MockControl = {
   expiringTokens: true,
   tokenLifetimeSeconds: 8 * 3600,
   latencyMs: 0,
+  emailFails: false,
 };
 
 const controlSchema = z
@@ -99,6 +113,7 @@ const controlSchema = z
       .min(1)
       .max(86400 * 30),
     latencyMs: z.number().int().min(0).max(10_000),
+    emailFails: z.boolean(),
     reset: z.boolean(),
   })
   .partial();
@@ -145,6 +160,7 @@ export async function createMockGitHub(options: MockGitHubOptions): Promise<Mock
   const blobShaCache = new Map<string, string>();
   const codes = new Map<string, { challenge: string; redirectUri: string; expiresAt: number }>();
   const usedRefreshTokens = new Set<string>();
+  const emails: MockEmail[] = [];
   const revokedTokens = new Set<string>();
   const counters = {
     requests: 0,
@@ -163,6 +179,7 @@ export async function createMockGitHub(options: MockGitHubOptions): Promise<Mock
     Object.assign(control, DEFAULT_CONTROL);
     codes.clear();
     usedRefreshTokens.clear();
+    emails.length = 0;
     revokedTokens.clear();
     Object.assign(counters, {
       requests: 0,
@@ -712,7 +729,15 @@ export async function createMockGitHub(options: MockGitHubOptions): Promise<Mock
   raw.get('/:owner/:id/raw/:filename', (c) => serveRaw(c, null));
   raw.all('*', (c) => c.text('404: Not Found', 404));
 
+  const mail = new Hono();
+  mail.post('/emails', async (c) => {
+    if (control.emailFails) return c.json({ message: 'mock failure' }, 500);
+    emails.push(await c.req.json<MockEmail>());
+    return c.json({ id: `mock-email-${emails.length}` });
+  });
+
   const hosts: Record<string, Hono> = {
+    'api.resend.com': mail,
     'api.github.com': api,
     'github.com': web,
     'gist.githubusercontent.com': raw,
@@ -773,7 +798,7 @@ export async function createMockGitHub(options: MockGitHubOptions): Promise<Mock
 </html>`);
   });
 
-  browserApp.get('/__control', (c) => c.json({ control, stats: stats() }));
+  browserApp.get('/__control', (c) => c.json({ control, stats: stats(), emails }));
   browserApp.post('/__control', async (c) => {
     const parsed = controlSchema.safeParse(await c.req.json().catch(() => null));
     if (!parsed.success)
@@ -798,5 +823,5 @@ export async function createMockGitHub(options: MockGitHubOptions): Promise<Mock
     };
   }
 
-  return { upstream, browserApp, control, stats, reset };
+  return { upstream, browserApp, control, stats, emails: () => emails, reset };
 }

@@ -1,31 +1,13 @@
 /** Who builds SnipSpaces and how to reach them. Readable signed out, on any screen width. */
+import type { ContactTopic } from '@snipspaces/shared/contact';
 import { useEffect, useState } from 'react';
 import { Footer } from '../legal/Footer';
 import { CONTACT_EMAIL } from '../legal/owner';
 import { Codicon } from '../ui/Codicon';
 import { Logo } from '../ui/Logo';
+import { ContactForm } from './ContactForm';
 import { LINKS, PROFILE } from './profile';
-
-const TOPICS = [
-  {
-    icon: 'bug',
-    title: 'Report a bug',
-    text: 'Tell me what you did, what you expected and what happened.',
-    subject: 'SnipSpaces: bug report',
-  },
-  {
-    icon: 'lightbulb',
-    title: 'Suggest a feature',
-    text: 'Missing something in your gist workflow? I would like to hear it.',
-    subject: 'SnipSpaces: feature idea',
-  },
-  {
-    icon: 'shield',
-    title: 'Privacy or abuse',
-    text: 'Questions about your data, a complaint, or misuse of the service.',
-    subject: 'SnipSpaces: privacy or abuse',
-  },
-];
+import { TOPICS } from './topics';
 
 const mailto = (subject: string) =>
   `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(subject)}`;
@@ -97,6 +79,7 @@ export function ContactPage() {
     document.title = 'Contact | SnipSpaces';
   }, []);
   const links = LINKS.filter((link) => link.url !== '');
+  const [topic, setTopic] = useState<ContactTopic | null>(null);
 
   return (
     <div className="h-full overflow-auto bg-editor text-editor-fg">
@@ -187,20 +170,28 @@ export function ContactPage() {
           <h2 id="topics" className="text-lg font-semibold">
             What can I help with?
           </h2>
+          <p className="mt-1 text-muted">Pick one and write to me right here.</p>
           <ul className="mt-3 grid gap-3 md:grid-cols-3">
-            {TOPICS.map((topic) => (
-              <li key={topic.title}>
-                <a
-                  href={mailto(topic.subject)}
-                  className="contact-card block h-full p-4 no-underline"
+            {TOPICS.map((t) => (
+              <li key={t.id}>
+                <button
+                  type="button"
+                  aria-pressed={topic === t.id}
+                  onClick={() => setTopic(t.id)}
+                  className="contact-card block h-full w-full p-4 text-left"
                 >
-                  <Codicon name={topic.icon} className="text-2xl! text-link" />
-                  <span className="mt-2 block font-semibold text-fg">{topic.title}</span>
-                  <span className="mt-1 block text-muted">{topic.text}</span>
-                </a>
+                  <Codicon name={t.icon} className="text-2xl! text-link" />
+                  <span className="mt-2 block font-semibold text-fg">{t.title}</span>
+                  <span className="mt-1 block text-muted">{t.text}</span>
+                </button>
               </li>
             ))}
           </ul>
+          {topic !== null && (
+            <div className="mt-3">
+              <ContactForm topic={topic} />
+            </div>
+          )}
         </section>
       </main>
 

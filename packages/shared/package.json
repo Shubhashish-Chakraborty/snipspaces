@@ -6,6 +6,7 @@
   "exports": {
     "./github-schemas": "./src/github-schemas.ts",
     "./api-types": "./src/api-types.ts",
+    "./contact": "./src/contact.ts",
     "./raw-url": "./src/raw-url.ts",
     "./description": "./src/description.ts",
     "./secrets": "./src/secrets.ts"

@@ -495,3 +495,14 @@ Only the other direction worked: a row already on screen got a faint background.
 switch to a tab expands the file's folders and gist, selects the row and scrolls to it, without moving the
 keyboard. A conflict view selects its gist. A row hidden by the filter box or by another view is shown when it
 can be; the filter is never cleared. The selected row has its own, clearer colour when the tree is not focused.
+
+## D-072 Contact form, mailed through Resend (asked for by the human)
+
+`/contact` sends to `POST /api/contact`, which mails the owner with Resend (`RESEND_API_KEY` secret,
+`CONTACT_TO` variable). Free, and without a domain Resend delivers only to the account's own address, which is
+the case here; Resend calls that mode testing, so verify a domain there once one is bought (and change the
+sender in `contact/route.ts`). The route needs no sign-in: it accepts only our own page (CSRF header and
+Origin), limits each address to 5 messages and then one every two minutes (per running copy), drops bot
+submissions caught by a hidden field, and never stores or logs a message or address. When sending fails the
+text stays in the form and can go by the visitor's mail program. If spam appears, add Cloudflare Turnstile.
+Cloudflare's own email sending needs a domain on Cloudflare: reconsider it then.

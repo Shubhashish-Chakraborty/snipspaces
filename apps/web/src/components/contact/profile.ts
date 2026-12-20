@@ -22,6 +22,7 @@ export interface ProfileLink {
 
 export const LINKS: ProfileLink[] = [
   { label: 'Website', url: 'https://shubhashish.me', icon: 'globe' },
+  { label: 'YouTube', url: 'https://youtube.com/@shubhdevs', icon: 'play-circle' },
   { label: 'LinkedIn', url: '', icon: 'briefcase' },
   { label: 'GitHub', url: '', icon: 'code' },
   { label: 'X (Twitter)', url: '', icon: 'mention' },
