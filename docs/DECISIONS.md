@@ -481,3 +481,10 @@ GitHub's pasted `<img ...>` tags work. Images over https that GitHub hosts (`git
 site would learn the reader's IP address. Relative and http images are not shown; no referrer is sent. To allow
 this, the CSP's `img-src` is now `'self' https: data:`: the click rule is enforced by the app, not the CSP.
 Pasting and uploading images is postponed (`DOCS/FUTURE_BUILD.md` in the parent folder).
+
+## D-070 Ctrl/Cmd+Shift+V never pastes (bug reported by the human; replaces the rule in D-057)
+
+The key was claimed only with a Markdown file on screen, so in other files the browser's "paste as plain
+text" put the clipboard into them. It is now always claimed inside the workspace, in editors and text fields
+alike, and does nothing when there is nothing to preview. Ctrl/Cmd+V pastes as before. Matched by key position
+or letter, for layouts where V sits elsewhere.

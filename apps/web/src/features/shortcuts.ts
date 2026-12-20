@@ -36,12 +36,6 @@ interface Binding {
   picker?: PaletteMode;
 }
 
-/** A text field outside the code editors: there Ctrl/Cmd+Shift+V stays "paste as plain text". */
-function inTextField(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement) || target.closest('.monaco-editor')) return false;
-  return target.matches('input, textarea, [contenteditable="true"]');
-}
-
 function bindingFor(event: KeyboardEvent): Binding | null {
   const primary = isMac ? event.metaKey : event.ctrlKey;
   const plain = !event.altKey && !event.shiftKey;
@@ -57,10 +51,10 @@ function bindingFor(event: KeyboardEvent): Binding | null {
   if (primary && plain && event.code === 'KeyP') return picker('files');
   if (primary && shifted && event.code === 'KeyF') return { run: showSearch };
   if (primary && shifted && event.code === 'KeyE') return { run: focusExplorer };
-  // Only taken over when a Markdown file or its preview is on screen.
-  if (primary && shifted && event.code === 'KeyV' && !inTextField(event.target)) {
-    const run = previewToggle();
-    return run ? { run } : null;
+  // Always ours, even with nothing to preview: left to the browser it is "paste as plain text"
+  // and would drop the clipboard into the file. By position or by letter, whatever the layout.
+  if (primary && shifted && (event.code === 'KeyV' || event.key.toLowerCase() === 'v')) {
+    return { run: () => previewToggle()?.() };
   }
   if (primary && plain && event.code === 'KeyS') return { run: () => void saveActive() };
   if (primary && plain && event.code === 'KeyB') {

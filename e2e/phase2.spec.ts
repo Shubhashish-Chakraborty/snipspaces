@@ -428,9 +428,7 @@ test('previews Markdown in its own tab, sanitized and without outside requests',
   expect(cspViolations).toEqual([]);
 });
 
-test('opens a preview from the file menu; paste shortcuts are untouched elsewhere', async ({
-  page,
-}) => {
+test('opens a preview from the file menu', async ({ page }) => {
   await signIn(page);
   await newGist(page, 'notes.md');
   await insertLines(page, '# Notes\n');
@@ -443,28 +441,6 @@ test('opens a preview from the file menu; paste shortcuts are untouched elsewher
   await page.getByRole('menuitem', { name: /Open Preview/ }).click();
   await expect(editorTabs(page)).toHaveAccessibleName('Preview notes.md');
   await expect(page.getByRole('heading', { name: 'Notes' })).toBeVisible();
-
-  // Records whether the app swallowed Ctrl/Cmd+Shift+V (it is the browser's plain-text paste).
-  await page.evaluate(() => {
-    window.addEventListener(
-      'keydown',
-      (e) => {
-        if (e.code === 'KeyV') document.body.dataset.swallowed = String(e.defaultPrevented);
-      },
-      { capture: true },
-    );
-  });
-  const swallowed = async () => {
-    await page.keyboard.press('ControlOrMeta+Shift+V');
-    return page.evaluate(() => document.body.dataset.swallowed);
-  };
-
-  // In a text field while a preview is open: left alone.
-  await page.getByRole('searchbox', { name: 'Filter gists' }).click();
-  expect(await swallowed()).toBe('false');
-  // With a file on screen that is not Markdown: left alone.
-  await newGist(page, 'code.ts');
-  expect(await swallowed()).toBe('false');
 });
 
 // The diff editor has its own Linux-only defaults (see D-044).
