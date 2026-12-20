@@ -91,8 +91,18 @@ export function PrivacyPage() {
           </li>
         </ul>
         <p>
-          We share information with no one else, unless the law requires it. SnipSpaces does not
-          load images or other files that your gists point to; a link opens only when you click it.
+          We share information with no one else, unless the law requires it. A link in your gists
+          opens only when you click it.
+        </p>
+      </Section>
+
+      <Section title="Images in Markdown">
+        <p>
+          The Markdown preview loads images that GitHub hosts (including ones you attached on
+          GitHub) directly into your browser, so GitHub and its storage provider receive your IP
+          address, as when you view the gist on GitHub. An image from any other site loads only when
+          you click it, and that site then receives your IP address. We do not tell the site which
+          page you are on.
         </p>
       </Section>
 

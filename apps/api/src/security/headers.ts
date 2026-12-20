@@ -1,8 +1,8 @@
 import type { MiddlewareHandler } from 'hono';
 
 /**
- * Strict CSP. Scripts: same origin only, no inline scripts, no eval. No third-party origins except
- * GitHub avatars.
+ * Strict CSP. Scripts: same origin only, no inline scripts, no eval. The only third-party content is
+ * images.
  *
  * Styles allow 'unsafe-inline' because Monaco requires it (verified in a real browser: 210
  * violations with `style-src 'self'`). Monaco injects <style> elements and renders every line as
@@ -15,7 +15,8 @@ export const CONTENT_SECURITY_POLICY = [
   "default-src 'self'",
   "script-src 'self'",
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' https://avatars.githubusercontent.com data:",
+  // Any https image: the Markdown preview loads GitHub's, and other sites' after a click (D-069).
+  "img-src 'self' https: data:",
   "font-src 'self'",
   "connect-src 'self'",
   "worker-src 'self' blob:",

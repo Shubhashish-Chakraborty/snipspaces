@@ -90,7 +90,7 @@ wrangler.jsonc    the live site (Cloudflare Workers); Dockerfile + docker-compos
 - Never overwrite a remote version the user has not seen: conflicts are resolved by passing the reviewed `updated_at` (D-047).
 - In dialogs, mark the safe choice `data-autofocus`; Enter must never do the risky thing.
 - Changing a color (shell or editor theme) means checking 4.5:1 against every background it appears on (D-050).
-- Do not loosen the CSP to make something work. E2E fails on any CSP violation; find a CSP-compatible approach and record it in `docs/DECISIONS.md` (see D-021, D-024). The only exception is the one the spec allows: inline styles, because Monaco requires them (verified, D-030). Scripts stay `'self'` with no inline code and no eval.
+- Do not loosen the CSP to make something work. E2E fails on any CSP violation; find a CSP-compatible approach and record it in `docs/DECISIONS.md` (see D-021, D-024). The exceptions are inline styles, because Monaco requires them (verified, D-030), and https images for the Markdown preview (D-069). Scripts stay `'self'` with no inline code and no eval.
 - Global keyboard shortcuts are handled only in `apps/web/src/features/shortcuts.ts`; never bind the same keys again inside Monaco. E2E must not fake the user agent by default (no Playwright device presets) (D-043); only tests that check another OS's editor defaults, without keyboard shortcuts, may set one (D-044).
 - Never import `apps/web/src/features/editor/monaco/*` from eagerly loaded code: it would pull Monaco (about 1 MB gzip) into the main bundle. Load it only through `React.lazy` (D-038).
 - Dependencies: justify each new one in the PR description or commit body. Prefer fewer, well-maintained packages. Pin via lockfile, use `pnpm audit` in CI.

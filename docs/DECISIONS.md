@@ -472,3 +472,12 @@ its run was done in a temporary Linux container. WebKit and Chromium run nativel
 there instead of opening a mail program. Details live in `components/contact/profile.ts` (links without an
 address are not shown); the photo is `public/team/developer.jpg`, with initials until it exists. No company
 logos: link icons are generic (the GitHub mark is not allowed).
+
+## D-069 Images and raw HTML in the Markdown preview (supersedes part of D-053; asked for by the human)
+
+Raw HTML is now rendered, through `rehype-sanitize` (GitHub-like allow list, without `picture`/`source`), so
+GitHub's pasted `<img ...>` tags work. Images over https that GitHub hosts (`github.com`, `gist.github.com`,
+`*.githubusercontent.com`) load by themselves; any other site's image is a button until clicked, because that
+site would learn the reader's IP address. Relative and http images are not shown; no referrer is sent. To allow
+this, the CSP's `img-src` is now `'self' https: data:`: the click rule is enforced by the app, not the CSP.
+Pasting and uploading images is postponed (`DOCS/FUTURE_BUILD.md` in the parent folder).

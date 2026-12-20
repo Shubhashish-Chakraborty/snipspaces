@@ -369,6 +369,11 @@ test('previews Markdown in its own tab, sanitized and without outside requests',
   page,
   cspViolations,
 }) => {
+  // An image GitHub hosts, served here so the test stays on this machine.
+  const hosted = 'https://gist.github.com/user-attachments/assets/test-image';
+  await page.route(hosted, (route) =>
+    route.fulfill({ path: 'apps/web/public/brand/tile-32.png', contentType: 'image/png' }),
+  );
   const outside: string[] = [];
   page.on('request', (r) => {
     if (!r.url().startsWith('http://localhost') && !r.url().startsWith('data:'))
@@ -378,7 +383,7 @@ test('previews Markdown in its own tab, sanitized and without outside requests',
   await newGist(page, 'doc.md');
   await insertLines(
     page,
-    '# Hello\n\n- [x] done\n\n<img src=x onerror="window.pwned=1">\n\n![t](https://evil.example/p.gif)\n',
+    `# Hello\n\n- [x] done\n\n<img src=x onerror="window.pwned=1">\n\n![t](https://evil.example/p.gif)\n\n<img width="32" height="32" alt="logo" src="${hosted}" />\n`,
   );
   const tabs = editorTabs(page);
   const selected = tabs.and(page.locator('[aria-selected="true"]'));
@@ -391,8 +396,16 @@ test('previews Markdown in its own tab, sanitized and without outside requests',
   await expect(preview.getByRole('heading', { name: 'Hello' })).toBeVisible();
   await expect(preview).toBeFocused();
   await expect(page.locator('.monaco-editor')).toHaveCount(0);
-  await expect(preview.getByRole('link', { name: /Image: t/ })).toBeVisible();
-  await expect(preview.locator('img, script, [onerror]')).toHaveCount(0);
+  // GitHub's image shows by itself; the other site's waits for a click.
+  const image = preview.getByRole('img', { name: 'logo' });
+  await expect
+    .poll(() => image.evaluate((e) => (e as HTMLImageElement).naturalWidth))
+    .toBeGreaterThan(0);
+  await expect(
+    preview.getByRole('button', { name: 'Load image from evil.example: t' }),
+  ).toBeVisible();
+  await expect(preview.locator('img')).toHaveCount(1);
+  await expect(preview.locator('script, [onerror]')).toHaveCount(0);
   expect(await page.evaluate(() => (window as { pwned?: number }).pwned)).toBeUndefined();
   await expectNoA11yViolations(page);
 
@@ -410,7 +423,8 @@ test('previews Markdown in its own tab, sanitized and without outside requests',
   // The preview tab is a tab like any other: it survives a reload.
   await page.reload();
   await expect(preview.getByRole('heading', { name: 'Hello' })).toBeVisible();
-  expect(outside).toEqual([]);
+  // Only the GitHub image was fetched from outside: nothing from the other site.
+  expect(outside.filter((url) => url !== hosted)).toEqual([]);
   expect(cspViolations).toEqual([]);
 });
 
