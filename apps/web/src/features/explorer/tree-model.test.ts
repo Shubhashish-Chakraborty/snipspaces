@@ -71,6 +71,22 @@ describe('buildTree', () => {
     ]);
   });
 
+  it('can show the newest created gist first, however recently another was edited', () => {
+    const made = (id: string, description: string, createdAt: string, updatedAt = createdAt) => ({
+      ...gist(id, description, [`${id}.txt`], updatedAt),
+      createdAt,
+    });
+    const gists = [
+      made('old', 'Old but edited today', '2023-01-01T00:00:00Z', '2026-12-21T00:00:00Z'),
+      made('new', 'Newest', '2026-06-01T00:00:00Z'),
+      made('mid', 'Middle', '2025-06-01T00:00:00Z'),
+      made('filed', 'Work/Filed away', '2024-01-01T00:00:00Z'),
+    ];
+    const tree = buildTree(gists, [], { sort: 'created', filter: '' });
+    // Folders stay on top; the gists below them are ordered by creation.
+    expect(labels(tree, new Set())).toEqual(['Work', 'Newest', 'Middle', 'Old but edited today']);
+  });
+
   it('can sort gists by last update', () => {
     const tree = buildTree(GISTS, [], { sort: 'updated', filter: '' });
     expect(labels(tree, new Set())).toEqual(['Work', 'Zsh prompt', 'alpha.txt']);

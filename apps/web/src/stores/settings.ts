@@ -23,7 +23,9 @@ export const settingsSchema = z.object({
   autosave: z.enum(['off', 'afterDelay', 'onFocusChange']).catch('off'),
   /** Minimum 10 s: every save creates a revision in the gist's history. */
   autosaveDelaySeconds: z.number().int().min(10).max(600).catch(30),
-  explorerSort: z.enum(['name', 'updated']).catch('name'),
+  // Not the earlier "explorerSort": settings saved back then hold its old default, which nobody
+  // chose, and must not override this one.
+  explorerOrder: z.enum(['created', 'updated', 'name']).catch('created'),
   confirmDestructive: z.boolean().catch(true),
   showApiUsage: z.boolean().catch(true),
 });

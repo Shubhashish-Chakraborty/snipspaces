@@ -9,6 +9,7 @@ import { useSyncStatus } from '@/lib/sync/status';
 import { useSettingsStore } from '@/stores/settings';
 import { useExplorer } from './explorer-store';
 import { GistTree } from './GistTree';
+import { SortMenu } from './SortMenu';
 import { buildTree } from './tree-model';
 
 const headerButton =
@@ -32,7 +33,7 @@ export function ExplorerView({ starredOnly = false }: { starredOnly?: boolean })
   const gists = useLiveQuery(() => db.gists.toArray(), [], null);
   const drafts = useLiveQuery(() => db.drafts.toArray(), [], []);
   const { filter, setFilter, collapseAll } = useExplorer();
-  const sort = useSettingsStore((s) => s.settings.explorerSort);
+  const sort = useSettingsStore((s) => s.settings.explorerOrder);
   const phase = useSyncStatus((s) => s.phase);
 
   const nodes = useMemo(() => {
@@ -51,52 +52,56 @@ export function ExplorerView({ starredOnly = false }: { starredOnly?: boolean })
 
   return (
     <div className="flex h-full flex-col">
-      <div className="flex items-center gap-1 px-3 pb-1.5">
+      <div className="flex flex-wrap items-center gap-1 px-3 pb-1.5">
         <input
           type="search"
           aria-label="Filter gists"
           placeholder="Filter by title, tag or file"
           value={filter}
           onChange={(e) => setFilter(e.target.value)}
-          className="h-6 min-w-0 flex-1 border border-input-border bg-input px-1.5 text-input-fg outline-none placeholder:text-muted focus:border-focus"
+          className="h-6 min-w-28 flex-1 border border-input-border bg-input px-1.5 text-input-fg outline-none placeholder:text-muted focus:border-focus"
         />
-        {!starredOnly && (
-          <>
-            <Tooltip content="New Gist (Alt+N)">
-              <button
-                type="button"
-                aria-label="New Gist"
-                className={headerButton}
-                onClick={() => void actions.newGist()}
-              >
-                <Codicon name="new-file" />
-              </button>
-            </Tooltip>
-            <Tooltip content="Refresh from GitHub">
-              <button
-                type="button"
-                aria-label="Refresh from GitHub"
-                className={headerButton}
-                onClick={() => void actions.refreshFromGitHub()}
-              >
-                <Codicon
-                  name="refresh"
-                  className={phase === 'syncing' ? 'animate-spin motion-reduce:animate-none' : ''}
-                />
-              </button>
-            </Tooltip>
-          </>
-        )}
-        <Tooltip content="Collapse All">
-          <button
-            type="button"
-            aria-label="Collapse All"
-            className={headerButton}
-            onClick={collapseAll}
-          >
-            <Codicon name="collapse-all" />
-          </button>
-        </Tooltip>
+        {/* One group, so that in a narrow sidebar the buttons wrap together under the box. */}
+        <div className="flex shrink-0 items-center gap-1">
+          <SortMenu buttonClass={headerButton} />
+          {!starredOnly && (
+            <>
+              <Tooltip content="New Gist (Alt+N)">
+                <button
+                  type="button"
+                  aria-label="New Gist"
+                  className={headerButton}
+                  onClick={() => void actions.newGist()}
+                >
+                  <Codicon name="new-file" />
+                </button>
+              </Tooltip>
+              <Tooltip content="Refresh from GitHub">
+                <button
+                  type="button"
+                  aria-label="Refresh from GitHub"
+                  className={headerButton}
+                  onClick={() => void actions.refreshFromGitHub()}
+                >
+                  <Codicon
+                    name="refresh"
+                    className={phase === 'syncing' ? 'animate-spin motion-reduce:animate-none' : ''}
+                  />
+                </button>
+              </Tooltip>
+            </>
+          )}
+          <Tooltip content="Collapse All">
+            <button
+              type="button"
+              aria-label="Collapse All"
+              className={headerButton}
+              onClick={collapseAll}
+            >
+              <Codicon name="collapse-all" />
+            </button>
+          </Tooltip>
+        </div>
       </div>
       <div className="min-h-0 flex-1">
         {firstLoad ? (

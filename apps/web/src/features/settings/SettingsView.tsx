@@ -6,6 +6,7 @@ import {
   useSettingsStore,
   type Settings,
 } from '@/stores/settings';
+import { isSortOrder, SORT_ORDERS } from '@/lib/sort-order';
 import { useThemeStore } from '@/stores/theme';
 
 interface Row {
@@ -171,20 +172,23 @@ export function SettingsView() {
       control: number('autosaveDelaySeconds', 10, 600),
     },
     {
-      id: 'explorerSort',
+      id: 'explorerOrder',
       title: 'Explorer: Sort Order',
-      description: 'How gists are ordered inside each folder.',
+      description: 'How gists are ordered inside each folder. Folders stay on top.',
       control: (id) => (
         <select
           id={id}
           className={selectClass}
-          value={settings.explorerSort}
-          onChange={(e) =>
-            update({ explorerSort: e.target.value === 'updated' ? 'updated' : 'name' })
-          }
+          value={settings.explorerOrder}
+          onChange={(e) => {
+            if (isSortOrder(e.target.value)) update({ explorerOrder: e.target.value });
+          }}
         >
-          <option value="name">name</option>
-          <option value="updated">last updated</option>
+          {Object.entries(SORT_ORDERS).map(([value, label]) => (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          ))}
         </select>
       ),
     },

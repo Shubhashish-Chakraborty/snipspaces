@@ -506,3 +506,11 @@ Origin), limits each address to 5 messages and then one every two minutes (per r
 submissions caught by a hidden field, and never stores or logs a message or address. When sending fails the
 text stays in the form and can go by the visitor's mail program. If spam appears, add Cloudflare Turnstile.
 Cloudflare's own email sending needs a domain on Cloudflare: reconsider it then.
+
+## D-073 Gists are listed newest created first (asked for by the human)
+
+Inside each folder (folders stay on top, A to Z) gists are ordered by the date they were created, newest first, and
+editing one never moves it. A button above the list also offers "Last updated" and "Name (A to Z)"; the choice is
+the setting `explorerOrder`. It replaces `explorerSort`, whose saved value was the old default "name" for anyone
+who had changed any setting, so the new default reaches them too (a deliberate "last updated" had to be chosen
+again). Files inside a gist stay A to Z: GitHub dates only whole gists.

@@ -4,6 +4,7 @@
  */
 import { displayTitle } from '@snipspaces/shared/description';
 import type { DraftRecord, GistRecord } from '@/lib/db/schema';
+import type { SortOrder } from '@/lib/sort-order';
 
 export interface FolderNode {
   kind: 'folder';
@@ -49,12 +50,23 @@ export const gistKey = (id: string) => `gist:${id}`;
 export const fileKey = (gistId: string, filename: string) => `file:${gistId}/${filename}`;
 
 export interface BuildOptions {
-  sort: 'name' | 'updated';
+  sort: SortOrder;
   /** Fuzzy filter over title, folders, tags and filenames. Empty = no filter. */
   filter: string;
 }
 
 const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
+
+/** Newest first by date, or by title. The id settles ties, so the order never shifts by itself. */
+function compareGists(a: GistNode, b: GistNode, order: SortOrder): number {
+  const difference =
+    order === 'name'
+      ? collator.compare(a.title, b.title)
+      : order === 'updated'
+        ? b.gist.updatedAt.localeCompare(a.gist.updatedAt)
+        : b.gist.createdAt.localeCompare(a.gist.createdAt);
+  return difference || a.gist.id.localeCompare(b.gist.id);
+}
 
 /** Subsequence match, case-insensitive ("ngcf" matches "nginx.conf"). */
 export function fuzzyMatch(query: string, text: string): boolean {
@@ -143,11 +155,7 @@ export function buildTree(
     node.children.sort((a, b) => {
       if (a.kind !== b.kind) return a.kind === 'folder' ? -1 : 1;
       if (a.kind === 'folder' && b.kind === 'folder') return collator.compare(a.name, b.name);
-      if (a.kind === 'gist' && b.kind === 'gist') {
-        return options.sort === 'updated'
-          ? b.gist.updatedAt.localeCompare(a.gist.updatedAt)
-          : collator.compare(a.title, b.title) || a.gist.id.localeCompare(b.gist.id);
-      }
+      if (a.kind === 'gist' && b.kind === 'gist') return compareGists(a, b, options.sort);
       return 0;
     });
     node.children.forEach((child) => {
