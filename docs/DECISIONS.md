@@ -514,3 +514,14 @@ editing one never moves it. A button above the list also offers "Last updated" a
 the setting `explorerOrder`. It replaces `explorerSort`, whose saved value was the old default "name" for anyone
 who had changed any setting, so the new default reaches them too (a deliberate "last updated" had to be chosen
 again). Files inside a gist stay A to Z: GitHub dates only whole gists.
+
+## D-074 Folders only from an explicit marker (bug reported by the human; replaces the spec's convention)
+
+The spec read every `/` in a description as a folder path and hid the text after `-` as "notes". Descriptions
+written on github.com are ordinary sentences, so "germany/italy/france" or "CI/CD" turned into nested folders,
+and no guessing can tell those from a real path. A description is now `[[Folder/Sub]] any text #tags`: only the
+marker at the very start makes folders, the rest is the name, shown as written. Tags are still the trailing
+`#words`, but need a letter, so "issue #42" stays text. The New Gist and edit windows have separate Folder and
+Description boxes, so nobody types the marker. Old-style descriptions are not converted (that would mean
+guessing, and writing to every gist); they show at the top level until a folder is set. Cached gists are re-read
+once by a database upgrade (version 2), because unchanged gists are never fetched again.

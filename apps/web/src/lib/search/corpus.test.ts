@@ -14,7 +14,7 @@ const meta = (filename: string, type = 'text/plain') => ({
 
 const gist = (id: string, updatedAt: string, names: string[]): GistRecord => ({
   id,
-  description: `Work/Title ${id}`,
+  description: `[[Work]] Title ${id}`,
   public: false,
   createdAt: updatedAt,
   updatedAt,
@@ -22,7 +22,7 @@ const gist = (id: string, updatedAt: string, names: string[]): GistRecord => ({
   ownerLogin: null,
   starred: false,
   files: names.map((n) => meta(n, n.endsWith('.png') ? 'image/png' : 'text/plain')),
-  parsed: parseDescription(`Work/Title ${id}`),
+  parsed: parseDescription(`[[Work]] Title ${id}`),
   lastSyncedAt: 0,
 });
 

@@ -23,7 +23,7 @@ test('signs in through the OAuth redirect flow and loads gists from the mock', a
   cspViolations,
 }) => {
   await signIn(page);
-  // Fixture descriptions use the folder convention: virtual folders appear at the top level.
+  // Fixture descriptions use the [[folder]] convention: virtual folders appear at the top level.
   const tree = page.getByRole('tree', { name: 'Gists' });
   await expect(tree.getByRole('treeitem', { name: 'Work' })).toBeVisible();
   await expect(

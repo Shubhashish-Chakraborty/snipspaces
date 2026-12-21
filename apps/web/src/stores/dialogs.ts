@@ -12,7 +12,19 @@ export interface CreateGistResult {
 }
 
 export type DialogRequest =
-  | { kind: 'create-gist'; resolve: (value: CreateGistResult | null) => void }
+  | {
+      kind: 'create-gist';
+      /** Existing folders, offered as suggestions. */
+      folders: string[];
+      resolve: (value: CreateGistResult | null) => void;
+    }
+  | {
+      kind: 'describe';
+      folder: string;
+      text: string;
+      folders: string[];
+      resolve: (value: { folder: string; text: string } | null) => void;
+    }
   | {
       kind: 'prompt';
       title: string;
@@ -82,7 +94,10 @@ function ask<K extends DialogRequest['kind'], R>(kind: K, request: Request<K>): 
 }
 
 export const dialogs = {
-  createGist: () => ask<'create-gist', CreateGistResult | null>('create-gist', {}),
+  createGist: (request: Request<'create-gist'>) =>
+    ask<'create-gist', CreateGistResult | null>('create-gist', request),
+  describe: (request: Request<'describe'>) =>
+    ask<'describe', { folder: string; text: string } | null>('describe', request),
   prompt: (request: Request<'prompt'>) => ask<'prompt', string | null>('prompt', request),
   confirm: (request: Request<'confirm'>) => ask<'confirm', boolean>('confirm', request),
   secrets: (request: Request<'secrets'>) => ask<'secrets', boolean>('secrets', request),

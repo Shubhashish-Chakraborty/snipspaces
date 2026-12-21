@@ -64,7 +64,7 @@ wrangler.jsonc    the live site (Cloudflare Workers); Dockerfile + docker-compos
 - Secret gists are NOT private. Anyone with the URL can read them. Every place the UI says "secret" must make that clear.
 - Every save creates a revision in the gist's history. Local drafts autosave instantly to IndexedDB; remote save is explicit (Ctrl/Cmd+S) by default.
 - The list endpoint returns file metadata only, not content.
-- Gists are flat. Folders are virtual, encoded in the description (see the convention in `../BUILD_PROMPT.md`), parsed by `packages/shared`.
+- Gists are flat. Folders are virtual: a `[[Folder/Sub]]` marker at the start of the description, parsed by `packages/shared`. Nothing else in a description (`/`, `-`) may be read as structure (D-074, which replaces the spec's convention).
 
 ### Branding and legal
 

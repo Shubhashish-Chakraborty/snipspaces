@@ -75,7 +75,7 @@ function filesWithoutContent(page: Page): Promise<number> {
 async function plainGist(page: Page) {
   const gists = await mockGists(page);
   const gist = gists.find(
-    (g) => !g.public && g.description?.startsWith('Work/') && firstTextFile(g) !== undefined,
+    (g) => !g.public && g.description?.startsWith('[[Work') && firstTextFile(g) !== undefined,
   );
   if (!gist) throw new Error('fixture has no suitable gist');
   return { ...gist, file: firstTextFile(gist)! };
@@ -174,7 +174,7 @@ test('drags a gist into a folder, rewriting only the folder path, with undo', as
   await expect(page.getByTestId('sync-status')).toHaveText('Synced');
   // A gist at the top level with a plain description.
   const gist = (await mockGists(page)).find(
-    (g) => g.description && !/\/|:\/\//.test(g.description) && g.description.includes('#'),
+    (g) => g.description && !g.description.startsWith('[[') && g.description.includes('#'),
   );
   if (!gist) throw new Error('fixture has no top-level gist');
   const before = gist.description ?? '';
@@ -199,7 +199,7 @@ test('drags a gist into a folder, rewriting only the folder path, with undo', as
   await page.mouse.up();
 
   await expect(page.getByText(/Moved “.*” to Work\./)).toBeVisible();
-  expect((await remoteGist(page, gist.id)).description).toBe(`Work/${before}`);
+  expect((await remoteGist(page, gist.id)).description).toBe(`[[Work]] ${before}`);
 
   await page.waitForTimeout(1100);
   await page.getByRole('button', { name: 'Undo' }).click();

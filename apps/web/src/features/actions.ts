@@ -3,9 +3,15 @@
  * sync engine with the dialogs, toasts and tab updates it needs, and turns every failure into
  * actionable text.
  */
-import { displayTitle, sanitizeFolders } from '@snipspaces/shared/description';
+import {
+  composeDescription,
+  displayTitle,
+  sanitizeFolders,
+  splitDescription,
+} from '@snipspaces/shared/description';
 import { AuthRequiredError, NetworkError } from '@/lib/api/http';
 import { db, type GistRecord } from '@/lib/db/schema';
+import { folderPaths } from '@/lib/folders';
 import { isMarkdownFile } from '@/lib/markdown';
 import { describeEngineError, validateFilename } from '@/lib/sync/engine';
 import { ConflictError, GistDeletedError } from '@/lib/sync/errors';
@@ -93,7 +99,7 @@ export function openFile(gistId: string, filename: string, preview = false): voi
 }
 
 export async function newGist(): Promise<void> {
-  const input = await dialogs.createGist();
+  const input = await dialogs.createGist({ folders: folderPaths(await db.gists.toArray()) });
   if (!input) return;
   try {
     const id = await engine.createLocalGist(input);
@@ -300,15 +306,15 @@ export async function deleteFile(gistId: string, filename: string): Promise<void
 export async function editDescription(gistId: string): Promise<void> {
   const gist = await db.gists.get(gistId);
   if (!gist) return;
-  const description = await dialogs.prompt({
-    title: 'Edit Description',
-    label: 'Description (Folder/Sub/Title - notes #tags)',
-    initial: gist.description,
-    confirmLabel: 'Save',
+  const edited = await dialogs.describe({
+    ...splitDescription(gist.description),
+    folders: folderPaths(await db.gists.toArray()),
   });
-  if (description === null) return;
+  if (edited === null) return;
+  const description = composeDescription(edited.folder, edited.text);
+  if (description === gist.description) return;
   try {
-    await engine.setDescription(gistId, description.trim());
+    await engine.setDescription(gistId, description);
   } catch (error) {
     fail(error);
   }
@@ -333,14 +339,7 @@ export async function moveGist(gistId: string, folders: string[]): Promise<void>
 export async function moveToFolder(gistId: string): Promise<void> {
   const gist = await db.gists.get(gistId);
   if (!gist) return;
-  const gists = await db.gists.toArray();
-  const suggestions = [
-    ...new Set(
-      gists.flatMap((g) =>
-        g.parsed.folders.map((_, i) => g.parsed.folders.slice(0, i + 1).join('/')),
-      ),
-    ),
-  ].sort((a, b) => a.localeCompare(b));
+  const suggestions = folderPaths(await db.gists.toArray());
   const path = await dialogs.prompt({
     title: 'Move to Folder',
     label: 'Folder path (empty for the top level)',

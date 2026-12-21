@@ -21,9 +21,7 @@ async function twoFiles(page: Page) {
     id: gist.id,
     name: Object.keys(gist.files).find((f) => f.endsWith('.ts')) ?? '',
   });
-  const inFolder = gists.find((g) =>
-    /^(Work|Personal|Snippets|Learning)\//.test(g.description ?? ''),
-  );
+  const inFolder = gists.find((g) => (g.description ?? '').startsWith('[['));
   const other = gists.find((g) => g.id !== inFolder?.id);
   if (!inFolder || !other) throw new Error('the mock has no suitable gists');
   return [pick(inFolder), pick(other)] as const;

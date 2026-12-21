@@ -39,11 +39,16 @@ function gist(
 }
 
 const GISTS = [
-  gist('g1', 'Work/Infra/Nginx config #ops', ['nginx.conf', 'README.md'], '2026-03-01T00:00:00Z'),
-  gist('g2', 'Work/Backend SQL', ['upsert.sql'], '2026-02-01T00:00:00Z'),
+  gist(
+    'g1',
+    '[[Work/Infra]] Nginx config #ops',
+    ['nginx.conf', 'README.md'],
+    '2026-03-01T00:00:00Z',
+  ),
+  gist('g2', '[[Work]] Backend SQL', ['upsert.sql'], '2026-02-01T00:00:00Z'),
   gist('g3', 'Zsh prompt', ['.zshrc'], '2026-04-01T00:00:00Z'),
   gist('g4', '', ['alpha.txt'], '2026-01-01T00:00:00Z'),
-  gist('g5', 'Work/Infra/Docker build', ['Dockerfile']),
+  gist('g5', '[[Work/Infra]] Docker build', ['Dockerfile']),
 ];
 
 function labels(nodes: TreeNode[], expanded: Set<string>): string[] {
@@ -80,7 +85,7 @@ describe('buildTree', () => {
       made('old', 'Old but edited today', '2023-01-01T00:00:00Z', '2026-12-21T00:00:00Z'),
       made('new', 'Newest', '2026-06-01T00:00:00Z'),
       made('mid', 'Middle', '2025-06-01T00:00:00Z'),
-      made('filed', 'Work/Filed away', '2024-01-01T00:00:00Z'),
+      made('filed', '[[Work]] Filed away', '2024-01-01T00:00:00Z'),
     ];
     const tree = buildTree(gists, [], { sort: 'created', filter: '' });
     // Folders stay on top; the gists below them are ordered by creation.

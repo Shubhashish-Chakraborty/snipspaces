@@ -3,16 +3,17 @@
  * come from the browser, and nothing injects <style> elements, which keeps the CSP simple).
  */
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { composeDescription } from '@snipspaces/shared/description';
 import { validateFilename } from '@/lib/sync/engine';
 import { useDialogs, type DialogRequest } from '@/stores/dialogs';
 import { VISIBILITY_COPY } from '../ui/visibility';
+import { PlaceFields } from './PlaceFields';
+import { inputClass } from './styles';
 
 const buttonBase = 'h-7 px-3 text-[13px] focus-visible:outline-offset-2';
 const primary = `${buttonBase} bg-button text-button-fg hover:bg-button-hover disabled:opacity-50`;
 const danger = `${buttonBase} bg-[#c72e0f] text-white hover:bg-[#a52508]`;
 const secondary = `${buttonBase} border border-input-border bg-input text-input-fg hover:bg-list-hover`;
-const inputClass =
-  'h-7 w-full border border-input-border bg-input px-2 text-input-fg outline-none focus:border-focus';
 
 interface ModalProps {
   title: string;
@@ -68,16 +69,15 @@ function CreateGistDialog({
   request: Extract<DialogRequest, { kind: 'create-gist' }>;
 }) {
   const close = useDialogs((s) => s.close);
-  const [description, setDescription] = useState('');
+  const [folder, setFolder] = useState('');
+  const [text, setText] = useState('');
   const [filename, setFilename] = useState('');
   const [isPublic, setPublic] = useState(false);
   const [confirmedPublic, setConfirmedPublic] = useState(false);
   const [touched, setTouched] = useState(false);
   const error = validateFilename(filename, []);
   const ids = {
-    description: useId(),
     filename: useId(),
-    hint: useId(),
     error: useId(),
     confirm: useId(),
   };
@@ -94,7 +94,8 @@ function CreateGistDialog({
         setTouched(true);
         if (error || (isPublic && !confirmedPublic)) return;
         close();
-        request.resolve({ description: description.trim(), filename, public: isPublic });
+        const description = composeDescription(folder, text);
+        request.resolve({ description, filename, public: isPublic });
       }}
       footer={
         <>
@@ -107,23 +108,13 @@ function CreateGistDialog({
         </>
       }
     >
-      <div>
-        <label htmlFor={ids.description} className="mb-1 block">
-          Description
-        </label>
-        <input
-          id={ids.description}
-          className={inputClass}
-          value={description}
-          placeholder="Folder/Sub/Title - notes #tag"
-          aria-describedby={ids.hint}
-          onChange={(e) => setDescription(e.target.value)}
-        />
-        <p id={ids.hint} className="mt-1 text-xs text-muted">
-          Folders and tags come from the description, e.g.{' '}
-          <code>Work/Infra/Nginx - notes #ops</code>.
-        </p>
-      </div>
+      <PlaceFields
+        folder={folder}
+        onFolder={setFolder}
+        text={text}
+        onText={setText}
+        folders={request.folders}
+      />
       <div>
         <label htmlFor={ids.filename} className="mb-1 block">
           First file name
@@ -194,6 +185,44 @@ function CreateGistDialog({
           </label>
         )}
       </fieldset>
+    </Modal>
+  );
+}
+
+function DescribeDialog({ request }: { request: Extract<DialogRequest, { kind: 'describe' }> }) {
+  const close = useDialogs((s) => s.close);
+  const [folder, setFolder] = useState(request.folder);
+  const [text, setText] = useState(request.text);
+  const cancel = () => {
+    close();
+    request.resolve(null);
+  };
+  return (
+    <Modal
+      title="Edit Folder and Description"
+      onCancel={cancel}
+      onSubmit={() => {
+        close();
+        request.resolve({ folder, text });
+      }}
+      footer={
+        <>
+          <button type="button" className={secondary} onClick={cancel}>
+            Cancel
+          </button>
+          <button type="submit" className={primary}>
+            Save
+          </button>
+        </>
+      }
+    >
+      <PlaceFields
+        folder={folder}
+        onFolder={setFolder}
+        text={text}
+        onText={setText}
+        folders={request.folders}
+      />
     </Modal>
   );
 }
@@ -395,6 +424,8 @@ export function DialogHost() {
   switch (current.kind) {
     case 'create-gist':
       return <CreateGistDialog request={current} />;
+    case 'describe':
+      return <DescribeDialog request={current} />;
     case 'prompt':
       return <PromptDialog key={current.title + current.initial} request={current} />;
     case 'confirm':

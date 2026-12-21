@@ -37,7 +37,7 @@ beforeEach(async () => {
         contentKey: 'k1',
       },
     ],
-    parsed: { folders: [], title: '', notes: '', tags: [] },
+    parsed: { folders: [], title: '', tags: [] },
     lastSyncedAt: 0,
   });
   await db.files.put({

@@ -28,7 +28,12 @@ function gist(id: string, description: string, files: string[], updatedAt: strin
 
 const ITEMS = fileItems(
   [
-    gist('a', 'Work/Infra/Reverse proxy #ops', ['nginx.conf', 'README.md'], '2026-03-01T00:00:00Z'),
+    gist(
+      'a',
+      '[[Work/Infra]] Reverse proxy #ops',
+      ['nginx.conf', 'README.md'],
+      '2026-03-01T00:00:00Z',
+    ),
     gist('b', 'Retry helper #ts', ['retry.ts'], '2026-04-01T00:00:00Z'),
     gist('c', 'Notes about proxies', ['todo.md'], '2026-01-01T00:00:00Z'),
   ],

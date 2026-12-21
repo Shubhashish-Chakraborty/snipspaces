@@ -222,7 +222,7 @@ export async function generateFixtures(seed = 42, count = 150): Promise<MockGist
     } else if (style < 0.55) {
       const note = pick(NOTES);
       const tags = Array.from({ length: Math.floor(rand() * 3) }, () => `#${pick(TAGS)}`);
-      description = `${pick(FOLDERS)}/${topic}${note ? ` - ${note}` : ''}${tags.length ? ` ${[...new Set(tags)].join(' ')}` : ''}`;
+      description = `[[${pick(FOLDERS)}]] ${topic}${note ? ` - ${note}` : ''}${tags.length ? ` ${[...new Set(tags)].join(' ')}` : ''}`;
     } else if (style < 0.75) {
       description = `${topic}${rand() < 0.5 ? ` #${pick(TAGS)}` : ''}`;
     } else if (style < 0.85) {

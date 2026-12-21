@@ -2,7 +2,7 @@
  * IndexedDB schema (spec section 7). The UI reads these tables with useLiveQuery; only the sync
  * engine and the drafts API write to them.
  */
-import type { ParsedDescription } from '@snipspaces/shared/description';
+import { parseDescription, type ParsedDescription } from '@snipspaces/shared/description';
 import { Dexie, type EntityTable } from 'dexie';
 
 export interface FileMeta {
@@ -97,6 +97,16 @@ export class SnipSpacesDB extends Dexie {
       pendingWrites: '++id, gistId, createdAt',
       meta: 'key',
     });
+    // The folder rule changed (D-074): cached gists hold what the old rule read from their
+    // descriptions, and unchanged gists are never fetched again, so read them once more.
+    this.version(2).upgrade((tx) =>
+      tx
+        .table<GistRecord>('gists')
+        .toCollection()
+        .modify((gist) => {
+          gist.parsed = parseDescription(gist.description);
+        }),
+    );
   }
 
   async getMeta<T>(key: string): Promise<T | undefined> {

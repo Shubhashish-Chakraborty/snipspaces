@@ -1,58 +1,54 @@
 import { describe, expect, it } from 'vitest';
 import {
+  composeDescription,
   displayTitle,
   moveToFolders,
   parseDescription,
   sanitizeFolders,
   serializeDescription,
+  splitDescription,
   type ParsedDescription,
 } from './description.ts';
 
-const p = (
-  folders: string[],
-  title: string,
-  notes = '',
-  tags: string[] = [],
-): ParsedDescription => ({
+const p = (folders: string[], title: string, tags: string[] = []): ParsedDescription => ({
   folders,
   title,
-  notes,
   tags,
 });
 
 describe('parseDescription', () => {
   it.each<[string, ParsedDescription]>([
+    // What people write on github.com stays exactly as written: nothing becomes a folder.
     [
-      'Work/Infra/Nginx config - reverse proxy notes #nginx #ops',
-      p(['Work', 'Infra'], 'Nginx config', 'reverse proxy notes', ['nginx', 'ops']),
+      'this is for germany/italy/france any of this',
+      p([], 'this is for germany/italy/france any of this'),
     ],
-    ['Work/Infra/Nginx config', p(['Work', 'Infra'], 'Nginx config')],
-    ['Plain description', p([], 'Plain description')],
-    ['Plain - with notes', p([], 'Plain', 'with notes')],
-    ['Title - notes - more notes', p([], 'Title', 'notes - more notes')],
-    ['A/B - x - y #t', p(['A'], 'B', 'x - y', ['t'])],
+    ['CI/CD notes', p([], 'CI/CD notes')],
+    ['src/components', p([], 'src/components')],
+    ['Login fix - urgent', p([], 'Login fix - urgent')],
+    ['Python - sorting examples', p([], 'Python - sorting examples')],
+    ['See https://example.com/a/b', p([], 'See https://example.com/a/b')],
+    ['[WIP] not a folder', p([], '[WIP] not a folder')],
+    ['arrays [[1, 2]] in the middle', p([], 'arrays [[1, 2]] in the middle')],
+    // Folders only from the marker at the very start.
+    ['[[src/compo]]', p(['src', 'compo'], '')],
+    ['[[src/compo]] A/B testing - draft', p(['src', 'compo'], 'A/B testing - draft')],
+    [' [[ Work / Infra ]]  Nginx ', p(['Work', 'Infra'], 'Nginx')],
+    ['[[Work//Infra/]] x', p(['Work', 'Infra'], 'x')],
+    ['[[]] [[literal]] text', p([], '[[literal]] text')],
+    // Tags at the end; a number is not a tag.
+    ['Nginx config #nginx #ops', p([], 'Nginx config', ['nginx', 'ops'])],
+    ['[[A]] #only #tags', p(['A'], '', ['only', 'tags'])],
+    ['Fix for issue #42', p([], 'Fix for issue #42')],
+    ['Fix #42 #bug', p([], 'Fix #42', ['bug'])],
+    ['Release #2026-12', p([], 'Release #2026-12')],
+    ['C# tips', p([], 'C# tips')],
+    ['Title#notatag', p([], 'Title#notatag')],
+    ['Über #straße #日本語 #a_b-c #v2', p([], 'Über', ['straße', '日本語', 'a_b-c', 'v2'])],
+    ['Dup #a #a', p([], 'Dup', ['a'])],
+    ['Tabs\tand\nnewlines', p([], 'Tabs and newlines')],
     ['', p([], '')],
     ['   ', p([], '')],
-    ['#only #tags', p([], '', '', ['only', 'tags'])],
-    ['Retry with backoff #python', p([], 'Retry with backoff', '', ['python'])],
-    ['See https://example.com/docs/x - link', p([], 'See https://example.com/docs/x', 'link')],
-    ['https://example.com/a/b', p([], 'https://example.com/a/b')],
-    [' Work / Infra / Title ', p(['Work', 'Infra'], 'Title')],
-    ['Work//Infra///Title', p(['Work', 'Infra'], 'Title')],
-    ['Work/', p([], 'Work')],
-    ['/Title', p([], 'Title')],
-    ['/ - only notes', p([], '', 'only notes')],
-    ['Work/Title-with-dash', p(['Work'], 'Title-with-dash')],
-    ['Title#notatag', p([], 'Title#notatag')],
-    ['C# tips', p([], 'C# tips')],
-    ['Notes about #1 issue', p([], 'Notes about #1 issue')],
-    [
-      'Unicode/Größe - Über #straße #日本語 #a_b-c',
-      p(['Unicode'], 'Größe', 'Über', ['straße', '日本語', 'a_b-c']),
-    ],
-    ['Dup #a #a', p([], 'Dup', '', ['a'])],
-    ['Tabs\tand\nnewlines - n', p([], 'Tabs and newlines', 'n')],
-    ['Title -no space dash', p([], 'Title -no space dash')],
   ])('%j', (input, expected) => {
     expect(parseDescription(input)).toEqual(expected);
   });
@@ -63,21 +59,36 @@ describe('parseDescription', () => {
   });
 });
 
+describe('composeDescription and splitDescription (the two boxes)', () => {
+  it.each<[string, string, string]>([
+    ['', 'germany/italy/france', 'germany/italy/france'],
+    ['src/compo', '', '[[src/compo]]'],
+    [' src / compo/ ', 'My notes #a', '[[src/compo]] My notes #a'],
+    ['', '[[not a folder]] x', '[[]] [[not a folder]] x'],
+    ['we[ir]d', 'x', '[[we ir d]] x'],
+  ])('folder %j and text %j → %j', (folder, text, expected) => {
+    expect(composeDescription(folder, text)).toBe(expected);
+  });
+
+  it('gives each box back what was typed in it', () => {
+    expect(splitDescription('[[src/compo]] A - b/c #t')).toEqual({
+      folder: 'src/compo',
+      text: 'A - b/c #t',
+    });
+    expect(splitDescription('CI/CD')).toEqual({ folder: '', text: 'CI/CD' });
+    expect(splitDescription('[[]] [[x]] y')).toEqual({ folder: '', text: '[[x]] y' });
+    expect(splitDescription(null)).toEqual({ folder: '', text: '' });
+  });
+});
+
 describe('serializeDescription', () => {
   it.each<[ParsedDescription, string]>([
-    [
-      p(['Work', 'Infra'], 'Nginx', 'notes', ['ops', 'nginx']),
-      'Work/Infra/Nginx - notes #ops #nginx',
-    ],
+    [p(['Work', 'Infra'], 'Nginx', ['ops', 'nginx']), '[[Work/Infra]] Nginx #ops #nginx'],
     [p([], 'Title'), 'Title'],
-    [p([], 'Title', '', ['a']), 'Title #a'],
-    [p([], '', '', ['a', 'b']), '#a #b'],
-    [p([], '', 'only notes'), '/ - only notes'],
-    [p(['A'], ''), 'A'],
-    [p([], 'a/b'), 'a∕b'],
-    [p([], 'x', '', ['bad tag', 'ok']), 'x #ok'],
-    [p([], '#x', '', ['x']), '#x/ #x'],
-    [p(['A'], 'B #x'), 'A/B #x/'],
+    [p([], '', ['a', 'b']), '#a #b'],
+    [p(['A'], ''), '[[A]]'],
+    [p([], 'a/b'), 'a/b'],
+    [p([], 'x', ['bad tag', '42', 'ok']), 'x #ok'],
   ])('%j → %j', (input, expected) => {
     expect(serializeDescription(input)).toBe(expected);
   });
@@ -97,25 +108,26 @@ function rng(seed: number) {
 const ALPHABET = [
   'a',
   'Z',
-  '0',
+  '4',
   ' ',
   ' ',
-  '/',
   '/',
   '-',
   ' - ',
   '#',
   '#tag',
   ' #x',
+  ' #7',
+  '[[',
+  ']]',
+  '[',
+  ']',
   ':',
-  '://',
   '_',
   'é',
   '日',
   '\t',
-  '.',
   'C#',
-  '//',
 ];
 
 function randomDescription(next: () => number): string {
@@ -136,11 +148,13 @@ describe('round-trip stability (property-style, 5,000 seeded cases)', () => {
     }
   });
 
-  it('serialize is a fixed point after one normalization', () => {
-    const next = rng(7);
-    for (let i = 0; i < 2000; i++) {
-      const once = serializeDescription(parseDescription(randomDescription(next)));
-      expect(serializeDescription(parseDescription(once))).toBe(once);
+  it('moving keeps the name and tags and lands in exactly the folders asked for', () => {
+    const next = rng(99);
+    for (let i = 0; i < 3000; i++) {
+      const description = randomDescription(next);
+      const before = parseDescription(description);
+      const after = parseDescription(moveToFolders(description, ['A', 'B c']));
+      expect(after, JSON.stringify(description)).toEqual({ ...before, folders: ['A', 'B c'] });
     }
   });
 });
@@ -153,37 +167,11 @@ describe('sanitizeFolders', () => {
 });
 
 describe('moveToFolders', () => {
-  it('keeps title, notes and tags and reports success', () => {
-    expect(moveToFolders('Old/Title - notes #a', ['New'], 'a.ts')).toBe('New/Title - notes #a');
-    expect(moveToFolders('Work/Title', [], 'a.ts')).toBe('Title');
-  });
-
-  it('names an untitled gist after its first file, so the folder is not read as the title', () => {
-    const moved = moveToFolders('', ['Work'], 'hello.py');
-    expect(moved).toBe('Work/hello.py');
-    expect(parseDescription(moved)).toMatchObject({ folders: ['Work'], title: 'hello.py' });
-    expect(moveToFolders('#tag', ['Work', 'Sub'], 'hello.py')).toBe('Work/Sub/hello.py #tag');
-  });
-
-  it('refuses when the convention cannot express the move (a link in the title)', () => {
-    // "://" in the head means "not a folder path", so the folder would silently not apply.
-    expect(moveToFolders('See https://example.test/docs', ['Work'], 'a.ts')).toBeNull();
-  });
-
-  it('lets a gist with a link title stay at the root', () => {
-    expect(moveToFolders('See https://example.test/docs', [], 'a.ts')).toBe(
-      'See https://example.test/docs',
-    );
-  });
-
-  it('always lands in exactly the folders asked for, or refuses (property-style)', () => {
-    const next = rng(99);
-    const folders = ['A', 'B c'];
-    for (let i = 0; i < 2000; i++) {
-      const description = randomDescription(next);
-      const moved = moveToFolders(description, folders, 'file.txt');
-      if (moved !== null) expect(parseDescription(moved).folders, description).toEqual(folders);
-    }
+  it('rewrites only the folder marker', () => {
+    expect(moveToFolders('[[Old]] Title - x #a', ['New', 'Sub'])).toBe('[[New/Sub]] Title - x #a');
+    expect(moveToFolders('[[Work]] CI/CD', [])).toBe('CI/CD');
+    expect(moveToFolders('', ['Work'])).toBe('[[Work]]');
+    expect(moveToFolders(null, [])).toBe('');
   });
 });
 

@@ -250,7 +250,7 @@ afterEach(async () => {
 });
 
 function seed() {
-  github.add('aaa1', 'Work/Infra/Nginx - proxy notes #ops', {
+  github.add('aaa1', '[[Work/Infra]] Nginx - proxy notes #ops', {
     'nginx.conf': 'server {}',
     'README.md': '# hi',
   });
@@ -267,8 +267,7 @@ describe('syncList', () => {
     const nginx = await db.gists.get('aaa1');
     expect(nginx?.parsed).toEqual({
       folders: ['Work', 'Infra'],
-      title: 'Nginx',
-      notes: 'proxy notes',
+      title: 'Nginx - proxy notes',
       tags: ['ops'],
     });
     expect(await db.files.where('gistId').equals('aaa1').count()).toBe(2);
@@ -445,7 +444,7 @@ describe('local gists', () => {
     const replaced = vi.fn();
     engine.subscribe({ gistReplaced: replaced });
     const localId = await engine.createLocalGist({
-      description: 'Notes/Todo',
+      description: '[[Notes]] Todo',
       filename: 'todo.md',
       public: false,
     });
@@ -632,14 +631,15 @@ describe('moveGist and duplicateGist', () => {
 
   it('rewrites only the folder path', async () => {
     expect(await engine.moveGist('aaa1', ['Archive', '2026'])).toEqual(['Work', 'Infra']);
-    expect(github.gists.get('aaa1')?.description).toBe('Archive/2026/Nginx - proxy notes #ops');
+    expect(github.gists.get('aaa1')?.description).toBe('[[Archive/2026]] Nginx - proxy notes #ops');
     expect(await engine.moveGist('aaa1', ['Archive', '2026'])).toBeNull();
   });
 
-  it('explains when a move cannot be expressed', async () => {
-    github.add('aaa9', 'See https://example.test/x', { 'a.txt': 'a' });
+  it('can move a gist whose description has a link or slashes, keeping the words', async () => {
+    github.add('aaa9', 'See https://example.test/x - a/b', { 'a.txt': 'a' });
     await engine.syncList({ full: true });
-    await expect(engine.moveGist('aaa9', ['Work'])).rejects.toThrow(/contains a link/);
+    await engine.moveGist('aaa9', ['Work']);
+    expect(github.gists.get('aaa9')?.description).toBe('[[Work]] See https://example.test/x - a/b');
   });
 
   it('copies the files as shown, skipping binaries, with the chosen visibility', async () => {
@@ -718,7 +718,7 @@ describe('file and gist operations', () => {
   });
 
   it('updates the description (moves folders)', async () => {
-    await engine.setDescription('aaa2', 'Snippets/Retry helper #ts');
+    await engine.setDescription('aaa2', '[[Snippets]] Retry helper #ts');
     expect((await db.gists.get('aaa2'))?.parsed.folders).toEqual(['Snippets']);
   });
 

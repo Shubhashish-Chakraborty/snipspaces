@@ -50,10 +50,8 @@ async function multiFileGist(page: Page): Promise<{ id: string; title: string; f
       (f) => f.type.startsWith('text') || f.type.startsWith('application/'),
     );
     const title = (gist.description ?? '')
-      .split(' - ')[0]
-      ?.split('/')
-      .pop()
-      ?.replace(/\s#.*$/, '')
+      .replace(/^\[\[[^\]]*\]\]/, '')
+      .replace(/\s#.*$/, '')
       .trim();
     if (
       files.length >= 2 &&
@@ -224,7 +222,8 @@ test('creates a secret gist from the New Gist dialog', async ({ page, cspViolati
   await expect(
     dialog.getByText('Secret: anyone with the link can view. Not private.'),
   ).toBeVisible();
-  await dialog.getByLabel('Description').fill('E2E/Created/Hello from e2e - notes #e2e');
+  await dialog.getByLabel('Folder').fill('E2E/Created');
+  await dialog.getByLabel('Description').fill('Hello from e2e - a/b #e2e');
   await dialog.getByLabel('First file name').fill('hello.md');
   await dialog.getByRole('button', { name: 'Create' }).click();
 

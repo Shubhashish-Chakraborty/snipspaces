@@ -814,13 +814,7 @@ export class SyncEngine {
   async moveGist(gistId: string, folders: string[]): Promise<string[] | null> {
     const gist = await this.db.gists.get(gistId);
     if (!gist) return null;
-    const names = await this.#fileNames(gistId);
-    const description = moveToFolders(gist.description, folders, names[0] ?? gist.id);
-    if (description === null) {
-      throw new ValidationError(
-        'This gist cannot be put in a folder because its title contains a link. Edit the description and move the link after " - ".',
-      );
-    }
+    const description = moveToFolders(gist.description, folders);
     if (description === gist.description) return null;
     await this.setDescription(gistId, description);
     return gist.parsed.folders;

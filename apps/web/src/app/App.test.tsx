@@ -7,7 +7,7 @@ import { App } from './App';
 
 const SECRET_GIST = {
   id: 'aaaa1111',
-  description: 'Work/Infra/Nginx config - notes #ops',
+  description: '[[Work/Infra]] Nginx config #ops',
   public: false,
   created_at: '2026-01-01T00:00:00Z',
   updated_at: '2026-02-01T00:00:00Z',
@@ -89,7 +89,7 @@ describe('App', () => {
     });
     renderApp();
     const tree = await screen.findByRole('tree', { name: 'Gists' });
-    // Virtual folder from "Work/Infra/Nginx config - notes #ops"; empty description → first filename.
+    // Virtual folder from "[[Work/Infra]] Nginx config #ops"; empty description → first filename.
     expect(await screen.findByRole('treeitem', { name: /Work/ })).toBeInTheDocument();
     expect(screen.getByRole('treeitem', { name: /nginx\.conf/ })).toBeInTheDocument();
     expect(
