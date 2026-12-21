@@ -112,7 +112,7 @@ export function buildCommands({ gist, filename }: CommandTarget): Command[] {
     },
     preview !== null && {
       id: 'editor.preview',
-      title: tab?.kind === 'markdown' ? 'Show Source' : 'Open Preview',
+      title: tab?.kind === 'markdown' ? 'Show Source' : 'Open Markdown Preview',
       keys: keys.preview,
       run: preview,
     },

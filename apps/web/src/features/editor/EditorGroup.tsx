@@ -70,7 +70,7 @@ function Breadcrumbs({ tab }: { tab: Tab }) {
         ))}
       </ol>
       {tab.kind === 'file' && isMarkdownFile(tab.filename ?? '') && (
-        <PreviewButton label="Open Preview" icon="open-preview" />
+        <PreviewButton label="Open Markdown Preview" icon="open-preview" />
       )}
       {tab.kind === 'markdown' && <PreviewButton label="Show Source" icon="go-to-file" />}
     </nav>

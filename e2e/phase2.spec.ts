@@ -417,7 +417,7 @@ test('previews Markdown in its own tab, sanitized and without outside requests',
   await tabs.filter({ hasText: 'Preview doc.md' }).click();
   await expect(preview).toContainText('more words');
   await page.getByRole('button', { name: 'Show Source' }).click();
-  await page.getByRole('button', { name: 'Open Preview' }).click();
+  await page.getByRole('button', { name: 'Open Markdown Preview' }).click();
   await expect(tabs).toHaveCount(2);
 
   // The preview tab is a tab like any other: it survives a reload.
@@ -438,7 +438,7 @@ test('opens a preview from the file menu', async ({ page }) => {
   // Filtering expands the matches, so the file row itself is on screen.
   await page.getByRole('searchbox', { name: 'Filter gists' }).fill('notes.md');
   await page.getByRole('treeitem', { name: /^notes\.md/ }).click({ button: 'right' });
-  await page.getByRole('menuitem', { name: /Open Preview/ }).click();
+  await page.getByRole('menuitem', { name: /Open Markdown Preview/ }).click();
   await expect(editorTabs(page)).toHaveAccessibleName('Preview notes.md');
   await expect(page.getByRole('heading', { name: 'Notes' })).toBeVisible();
 });

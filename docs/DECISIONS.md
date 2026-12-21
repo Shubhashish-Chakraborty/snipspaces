@@ -379,7 +379,7 @@ the per-gist auto-save timers. App state stays in Zustand, persisted data in Dex
 
 ## D-057 Markdown preview is its own tab (replaces the side-by-side split, asked for by the human)
 
-Ctrl/Cmd+Shift+V, "Open Preview" in the file's context menu and palette, and the button above a Markdown file
+Ctrl/Cmd+Shift+V, "Open Markdown Preview" in the file's context menu and palette, and the button above a Markdown file
 all open a "Preview name.md" tab next to it; the same keys (or "Show Source") go back. It shows the unsaved
 text. Ctrl/Cmd+Shift+V is the browser's "paste as plain text", so it is taken over only while a Markdown file
 or its preview is on screen and the focus is not in a text field (the code editor pastes plain text anyway).

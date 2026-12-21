@@ -524,7 +524,7 @@ function RowMenu({ row }: { row: TreeRow }) {
           className={`group ${menuItem}`}
           onSelect={() => useTabs.getState().openMarkdown(node.gistId, node.filename)}
         >
-          Open Preview
+          Open Markdown Preview
           <kbd className="ml-auto pl-6 font-mono text-xs text-muted group-data-highlighted:text-list-active-fg">
             {keys.preview}
           </kbd>
