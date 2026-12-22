@@ -12,6 +12,7 @@ import { Toaster } from '@/components/Toaster';
 import { EditorGroup } from '@/features/editor/EditorGroup';
 import { PaletteHost } from '@/features/palette/PaletteHost';
 import { useGlobalShortcuts } from '@/features/shortcuts';
+import { usePageTitle } from '@/features/use-page-title';
 import { engine } from '@/lib/sync/instance';
 import { useSettingsStore } from '@/stores/settings';
 import { useTabs } from '@/stores/tabs';
@@ -27,6 +28,7 @@ export function Workbench({ user }: { user: SessionUser }) {
   const sidebarRef = useRef<PanelImperativeHandle | null>(null);
   const layout = useDefaultLayout({ id: 'snipspaces.workbench', storage: localStorage });
   useGlobalShortcuts();
+  usePageTitle();
   const uiFontSize = useSettingsStore((s) => s.settings.uiFontSize);
   const uiFontFamily = useSettingsStore((s) => s.settings.uiFontFamily);
 

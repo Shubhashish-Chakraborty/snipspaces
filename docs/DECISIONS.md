@@ -525,3 +525,13 @@ marker at the very start makes folders, the rest is the name, shown as written. 
 Description boxes, so nobody types the marker. Old-style descriptions are not converted (that would mean
 guessing, and writing to every gist); they show at the top level until a folder is set. Cached gists are re-read
 once by a database upgrade (version 2), because unchanged gists are never fetched again.
+
+## D-075 The browser tab shows the open file (asked for by the human)
+
+While the workspace is open the tab title is `<file> · <gist name> | SnipSpaces`, with "●" first when the file
+has unsaved changes, "Preview …" and "Diff …" for those tabs, "Conflict · …", and "Settings | SnipSpaces".
+Welcome or no open tab keeps the normal title from `index.html`, which is also restored when the workspace
+closes. The file name comes first because browsers cut the end off. Folders are left out (the explorer shows
+them, and the title would grow long); the gist name is cut at 50 characters. The title is only set in the
+visitor's own browser: nothing is sent, so Privacy needs no change (the browser's history keeps titles locally,
+as for any site). Logic: `lib/page-title.ts`; wiring: `features/use-page-title.ts`.
