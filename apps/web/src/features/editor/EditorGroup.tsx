@@ -9,6 +9,7 @@ import { DiffTab } from '@/features/diff/DiffTab';
 import { versionLabel } from '@/features/diff/version-label';
 import { MarkdownTab } from '@/features/markdown/MarkdownTab';
 import { SettingsView } from '@/features/settings/SettingsView';
+import { Festive } from '@/features/festive/Festive';
 import { WelcomeView } from '@/features/welcome/WelcomeView';
 import { keys } from '@/features/shortcut-keys';
 import { db } from '@/lib/db/schema';
@@ -126,12 +127,15 @@ export function EditorGroup() {
           <SettingsView />
         </div>
       ) : (
-        <div
-          role={tabs.length ? 'tabpanel' : 'region'}
-          aria-label="Welcome"
-          className="min-h-0 flex-1 overflow-auto"
-        >
-          <WelcomeView />
+        <div className="relative flex min-h-0 flex-1 flex-col">
+          <div
+            role={tabs.length ? 'tabpanel' : 'region'}
+            aria-label="Welcome"
+            className="min-h-0 flex-1 overflow-auto"
+          >
+            <WelcomeView />
+          </div>
+          <Festive />
         </div>
       )}
     </section>

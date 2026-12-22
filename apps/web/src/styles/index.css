@@ -415,3 +415,67 @@
     }
   }
 }
+
+/* Festive lights (features/festive, D-076). */
+@keyframes festive-twinkle {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+.festive-bulb {
+  animation: festive-twinkle 2.4s ease-in-out infinite;
+}
+/* The greeting drops in from the top with a small bounce, then floats gently. */
+@keyframes festive-drop {
+  0% {
+    transform: translateY(-160%) scale(0.92);
+    opacity: 0;
+  }
+  50% {
+    transform: translateY(12%) scale(1.02);
+    opacity: 1;
+  }
+  72% {
+    transform: translateY(-5%) scale(1);
+  }
+  100% {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+}
+@keyframes festive-leave {
+  to {
+    transform: translateY(-160%) scale(0.95);
+    opacity: 0;
+  }
+}
+@keyframes festive-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(3px);
+  }
+}
+.festive-drop {
+  animation: festive-drop 0.95s cubic-bezier(0.22, 0.9, 0.3, 1) 0.15s both;
+}
+.festive-leave {
+  animation: festive-leave 0.26s ease-in both;
+}
+.festive-float {
+  animation: festive-float 3.4s ease-in-out 1.2s infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .festive-bulb,
+  .festive-float,
+  .festive-drop,
+  .festive-leave {
+    animation: none;
+  }
+}

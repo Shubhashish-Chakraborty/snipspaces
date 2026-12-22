@@ -1,6 +1,7 @@
 import '@testing-library/jest-dom/vitest';
 import { cleanup } from '@testing-library/react';
-import { afterEach, vi } from 'vitest';
+import { afterEach, beforeEach, vi } from 'vitest';
+import { useFestive } from '@/features/festive/festive-store';
 
 // jsdom has no layout engine: give layout-dependent libraries (resizable panels) a no-op observer.
 class ResizeObserverStub {
@@ -16,6 +17,12 @@ class ResizeObserverStub {
 }
 if (!('ResizeObserver' in globalThis))
   Object.assign(globalThis, { ResizeObserver: ResizeObserverStub });
+
+// Tests do not depend on today's date: the festive season is off unless a test turns it on.
+beforeEach(() => useFestive.setState({ season: null, closed: false }));
+
+// jsdom cannot draw: canvas effects find no context and do nothing.
+Object.assign(HTMLCanvasElement.prototype, { getContext: () => null });
 
 // jsdom lacks modal dialogs and scrolling; opening, closing and a no-op are enough for tests.
 if (!('showModal' in HTMLDialogElement.prototype)) {

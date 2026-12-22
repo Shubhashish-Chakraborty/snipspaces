@@ -1,3 +1,4 @@
+import { Festive } from '@/features/festive/Festive';
 import { LOGIN_URL } from '@/lib/api/session';
 import { Footer } from '../legal/Footer';
 import { Logo } from '../ui/Logo';
@@ -11,11 +12,11 @@ interface LoginScreenProps {
 
 export function LoginScreen({ error, notice }: LoginScreenProps) {
   return (
-    <div className="flex h-full flex-col items-center justify-between bg-editor px-6 py-10 text-editor-fg">
+    <div className="relative flex h-full flex-col items-center justify-between overflow-hidden bg-editor px-6 py-10 text-editor-fg">
       <div aria-hidden="true" />
       <main className="flex w-full max-w-sm flex-col items-center text-center">
         <div className="mb-4">
-          <Logo size={112} />
+          <Logo size={112} festive />
         </div>
         <h1 className="mb-2 text-4xl font-light tracking-tight">SnipSpaces</h1>
         <p className="mb-8 text-muted">A real workspace for your GitHub Gists.</p>
@@ -63,6 +64,7 @@ export function LoginScreen({ error, notice }: LoginScreenProps) {
       <div className="text-center">
         <Footer />
       </div>
+      <Festive />
     </div>
   );
 }
