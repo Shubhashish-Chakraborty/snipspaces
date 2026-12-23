@@ -26,8 +26,8 @@ function useAuthError(): string | undefined {
 function DesktopOnlyNotice() {
   return (
     <div className="fixed inset-0 z-[100] hidden flex-col items-center justify-center gap-2 bg-editor p-8 text-center text-editor-fg max-[899px]:flex">
-      <p className="text-lg">SnipSpaces is built for desktop browsers.</p>
-      <p className="text-muted">Make the window at least 900 pixels wide to continue.</p>
+      <p className="text-lg">SnipSpaces works best on a wider screen.</p>
+      <p className="text-muted">Try a larger window or a desktop browser.</p>
     </div>
   );
 }

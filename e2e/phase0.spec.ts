@@ -109,7 +109,7 @@ test('the side bar can be hidden and shown from the activity bar', async ({ page
 test('narrow windows get a desktop-only notice', async ({ page }) => {
   await page.setViewportSize({ width: 800, height: 700 });
   await page.goto('/');
-  await expect(page.getByText('SnipSpaces is built for desktop browsers.')).toBeVisible();
+  await expect(page.getByText('SnipSpaces works best on a wider screen.')).toBeVisible();
 });
 
 test('production responses carry the strict security headers', async ({ page }) => {
