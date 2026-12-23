@@ -549,3 +549,23 @@ closes. The file name comes first because browsers cut the end off. Folders are 
 them, and the title would grow long); the gist name is cut at 50 characters. The title is only set in the
 visitor's own browser: nothing is sent, so Privacy needs no change (the browser's history keeps titles locally,
 as for any site). Logic: `lib/page-title.ts`; wiring: `features/use-page-title.ts`.
+
+## D-076 Christmas and New Year touches, on a timer (asked for by the human)
+
+For 20 December to 3 January (the visitor's own calendar days) the sign-in page and the Welcome screen get
+twinkling lights, a greeting with a Close button ("Merry Christmas, and happy coding! - Shubhashish" until the 26th,
+then "Happy New Year 2027 …"), falling snow, a hat on the logo, and on 31 December and 1 January one burst of
+confetti per page load. All of it is in `features/festive/`; the dates are constants at the top of `season.ts`,
+and outside them it turns itself off. To switch it off: `FESTIVE_ENABLED = false`; to remove it: delete the
+folder and the `Festive` / `festive` uses. Rules kept: plain canvas and CSS only (no files or scripts from
+elsewhere, CSP unchanged), no sound (browsers block it and it surprises people), `pointer-events: none` except
+the Close button, nothing over the editor or other screens, and no snow, confetti or twinkling under
+"reduce motion" (the greeting stays, still). Close hides only the greeting (the lights, snow and hats stay for the whole season), and only until the page is
+loaded again: nothing is saved, so the Cookies page needs no line for it (the version that saved a note also
+deletes it on load). The greeting drops in from the top with a bounce and then floats; closing lifts it away
+(both skipped under reduce motion). The moving mouse blows wind: snow near it is pushed away, carried along
+and spun clockwise (`stepFlake`), hard-blown flakes are drawn as streaks, and faint curling wisps trail the
+cursor (`spawnWisps` / `stepWisp`; all unit-tested). The mouse is followed on the window, so the canvas stays
+click-through. Cheap by design: at most 140 flakes and 36 wisps, three batched fills, the canvas size read only
+when its parent resizes, the screen scale capped at 2x, and no drawing while the tab is hidden. Unit tests
+turn the season off by default so they never depend on today's date.
