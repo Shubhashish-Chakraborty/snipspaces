@@ -1,7 +1,7 @@
 # Deploying SnipSpaces
 
 The live site runs on **Cloudflare Workers** (free plan) at
-https://snipspaces.shubhashish.workers.dev. The same app also runs as a Docker image on your own server
+https://snipspaces.dev. The same app also runs as a Docker image on your own server
 (see "Your own server").
 
 ## Cloudflare (the live site)
@@ -33,7 +33,7 @@ builds and deploys every push to `main`.
    Then select **Deploy**. Until the secrets exist, the site loads but says the server is not set up.
 
 The OAuth App's redirect URI must be exactly
-`https://snipspaces.shubhashish.workers.dev/api/auth/callback`.
+`https://snipspaces.dev/api/auth/callback`.
 
 **If the first build fails while setting up Node:** the project asks for Node 26 (`.nvmrc`). Change that
 file to `24`, commit and push; the build and tests were verified on 24 too.
@@ -56,14 +56,21 @@ in GitHub Actions, not in Cloudflare, so also look at the Actions tab.
 **Logs:** `snipspaces` > **Logs**. Cloudflare's own request log is off on purpose: it would record sign-in
 codes and file links (D-061). Do not turn it on.
 
-### Another domain
+### The domain
 
-1. Save unsaved work to GitHub first: the browser cache is per address.
-2. Add the domain to Cloudflare (Cloudflare manages its DNS), then `snipspaces` > **Settings** >
-   **Domains & Routes** > **Add** > **Custom domain**.
-3. In the code: `APP_URL` in `wrangler.jsonc`, and the `og:url` / `og:image` addresses in
+`snipspaces.dev` is registered at Name.com (until 23 December 2027) and uses Cloudflare's nameservers. It is a
+**Custom Domain** of the Worker (**Settings** > **Domains & Routes**), set in the dashboard and not in
+`wrangler.jsonc`. The old address, `snipspaces.shubhashish.workers.dev`, forwards its pages there (D-077).
+
+To move to another domain:
+
+1. Ask people to save unsaved work to GitHub first: drafts and settings are kept per address.
+2. Add the domain to Cloudflare (**Domains** > **Add domain** > **Connect an existing domain**), change the
+   nameservers where it was bought, and wait for **Active**.
+3. `snipspaces` > **Settings** > **Domains & Routes** > **Add** > **Custom Domain**.
+4. In the GitHub OAuth App: **add** the new redirect URI and keep the old one until step 5 is live.
+5. In the code: `APP_URL` in `wrangler.jsonc`, and the `og:url` / `og:image` addresses in
    `apps/web/index.html`. Push.
-4. In the GitHub OAuth App: homepage URL and redirect URI.
 
 ### Limits (free plan)
 

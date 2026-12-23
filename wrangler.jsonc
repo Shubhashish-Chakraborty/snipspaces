@@ -4,19 +4,22 @@
   "name": "snipspaces",
   "main": "apps/api/src/worker.ts",
   "compatibility_date": "2026-12-01",
+  // snipspaces.dev is a Custom Domain, connected in the dashboard. The free address stays on: it
+  // forwards to it.
   "workers_dev": true,
   "preview_urls": false,
   "send_metrics": false,
   "assets": {
     "directory": "apps/web/dist",
     "binding": "ASSETS",
-    "run_worker_first": ["/api/*", "/healthz"],
+    // "/" so that the old workers.dev address can send people on (D-077).
+    "run_worker_first": ["/", "/api/*", "/healthz"],
   },
   // Secrets (GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET, SESSION_SECRET) are set in the dashboard.
   "vars": {
     "NODE_ENV": "production",
     // The address people open. Change it here when the app moves to another domain.
-    "APP_URL": "https://snipspaces.shubhashish.workers.dev",
+    "APP_URL": "https://snipspaces.dev",
     // Where the contact form's mail goes (the Resend account's own address). The key is a secret.
     "CONTACT_TO": "business.imshubh@gmail.com",
   },

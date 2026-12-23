@@ -1,6 +1,6 @@
 /**
  * The app on Cloudflare Workers. Cloudflare serves the built web files before this code runs
- * (wrangler.jsonc): only /api/*, /healthz and addresses with no matching file arrive here.
+ * (wrangler.jsonc): only /, /api/*, /healthz and addresses with no matching file arrive here.
  */
 import { createApp, type AppDependencies } from './app.ts';
 import { ConfigError, loadConfig, type AppConfig } from './env.ts';
@@ -38,6 +38,23 @@ function notSetUp(): Response {
   );
   setSecurityHeaders(response.headers, { isProduction: true });
   return response;
+}
+
+/**
+ * The free workers.dev address still answers after the app moved to its own domain: send its pages
+ * on (D-077). Never cached by browsers, so the app could move back.
+ */
+function movedTo(url: URL, env: WorkerEnv): string | null {
+  if (!url.hostname.endsWith('.workers.dev')) return null;
+  if (typeof env.APP_URL !== 'string' || !URL.canParse(env.APP_URL)) return null;
+  const { origin } = new URL(env.APP_URL);
+  return origin === url.origin ? null : `${origin}${url.pathname}${url.search}`;
+}
+
+function redirect(location: string): Response {
+  const headers = new Headers({ Location: location, 'Cache-Control': 'no-store' });
+  setSecurityHeaders(headers, { isProduction: true });
+  return new Response(null, { status: 301, headers });
 }
 
 /** Addresses with no file: the app's own pages (/privacy) get index.html, missing files a 404. */
@@ -79,7 +96,11 @@ export function createWorkerHandler(
 
   return {
     async fetch(request: Request, env: WorkerEnv): Promise<Response> {
-      if (!isApi(new URL(request.url).pathname)) return page(request, env);
+      const url = new URL(request.url);
+      if (!isApi(url.pathname)) {
+        const moved = movedTo(url, env);
+        return moved === null ? page(request, env) : redirect(moved);
+      }
       try {
         app ??= await buildApp(env);
       } catch (error) {

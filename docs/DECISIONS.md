@@ -526,6 +526,20 @@ Description boxes, so nobody types the marker. Old-style descriptions are not co
 guessing, and writing to every gist); they show at the top level until a folder is set. Cached gists are re-read
 once by a database upgrade (version 2), because unchanged gists are never fetched again.
 
+## D-077 The live address is snipspaces.dev (2026-12-23, decided by the human)
+
+Registered free for a year through the GitHub Student Developer Pack at Name.com; DNS is on Cloudflare. It
+replaces the `workers.dev` address of D-060. Sign-in and the Origin check accept one address only (`APP_URL`), so
+the old one could no longer sign in or save: the Worker now forwards its pages to the same path on `APP_URL`.
+
+- The redirect is a 301 for search engines but `no-store`, so browsers forget it: if the domain is ever given up,
+  the app can move back to `workers.dev`.
+- API calls are not forwarded: a page still open on the old address gets the normal "reload the page" answer.
+- `/` now runs the Worker before the static files, or the old front page could not be forwarded. Other pages
+  already did; scripts, styles and images are still served without it.
+- Drafts and settings do not move: browsers keep them per address. People were to save to GitHub first.
+- The Custom Domain is managed in the dashboard. Do not add `routes` to `wrangler.jsonc` without listing it there.
+
 ## D-075 The browser tab shows the open file (asked for by the human)
 
 While the workspace is open the tab title is `<file> · <gist name> | SnipSpaces`, with "●" first when the file

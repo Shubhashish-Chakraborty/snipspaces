@@ -6,7 +6,7 @@ SnipSpaces is a browser-based, editor-style workspace for GitHub Gists: an explo
 local full-text search and revision history, all cached in your browser so the GitHub API quota is barely
 touched. Your gists stay on GitHub; SnipSpaces stores no gist data on any server.
 
-**Live:** https://snipspaces.shubhashish.workers.dev (after the first deploy, see [docs/DEPLOY.md](docs/DEPLOY.md)).
+**Live:** https://snipspaces.dev (how it is deployed: [docs/DEPLOY.md](docs/DEPLOY.md)).
 
 **Status:** v0.1. You can sign in, browse gists as folders, edit and save with conflict protection and a secret
 warning, search everything locally, jump with Quick Open and the command palette, see history as diffs, move and
